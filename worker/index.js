@@ -18,6 +18,7 @@ const CLAIM_SECONDS = 30 * 24 * 3600, NO_PIN_CLAIM_SECONDS = 24 * 3600;
 const PIN_TRIES = 5, PIN_LOCK_SECONDS = 3600;  // 10000 PINs at 5 guesses an hour take months
 const TOUCH_SECONDS = 3600;       // how often a session in use saves that it is (every poll would be too many writes)
 const LINK_SECONDS = 600, LINK_TRIES = 5;
+const MAX_SOCKETS = 200, MAX_SOCKET_MSGS_PER_MIN = 60, MAX_SOCKET_MSG = 300;
 const LINK_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  // no 0/O or 1/I/L
 
 const json = (status, payload) => new Response(JSON.stringify(payload), {
@@ -64,7 +65,9 @@ function safeEqual(a, b) {
 export default {
   async fetch(request, env) {
     const key = env.SMOKE_KEY || '';
-    if (key && !safeEqual(request.headers.get('X-Smoke-Key') || '', key)) return json(403, { error: 'bad key' });
+    // a browser can't set headers on a WebSocket, so the socket brings the key as ?k=
+    const given = request.headers.get('X-Smoke-Key') || new URL(request.url).searchParams.get('k') || '';
+    if (key && !safeEqual(given, key)) return json(403, { error: 'bad key' });
     return env.SMOKE.get(env.SMOKE.idFromName('main')).fetch(request);
   },
 };
@@ -72,6 +75,9 @@ export default {
 export class Smoke extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.host = ctx;  // kept here as well: the tests' stand-in DurableObject doesn't set this.ctx
+    // a sleeping object answers the page's keep-alive pings without waking up
+    if (globalThis.WebSocketRequestResponsePair) ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.tz = env.TZ_NAME || 'UTC';
     this.presence = new Map();     // who -> check-in; transient on purpose
     this.recentPosts = new Map();  // ip -> POST times in the last minute
@@ -95,6 +101,63 @@ export class Smoke extends DurableObject {
     if (!this.sql.exec('SELECT 1 FROM users LIMIT 1').toArray().length)
       for (const name of FIRST_CREW) this.sql.exec('INSERT INTO users (name, created_at) VALUES (?, ?)', name, Date.now() / 1000);
     this.sql.exec('DELETE FROM events WHERE at < ?', Date.now() / 1000 - KEEP_SECONDS);
+    // when each name's last socket closed, for "seen 5m ago"; written once per disconnect, never per message
+    this.sql.exec('CREATE TABLE IF NOT EXISTS seen (name TEXT PRIMARY KEY, at REAL NOT NULL)');
+    this.lastSeen = new Map(this.sql.exec('SELECT name, at FROM seen').toArray().map(r => [r.name, r.at]));
+  }
+
+  // ---------- live updates: every open page holds one WebSocket; the object sleeps between messages ----------
+  sockets() {
+    return (this.host.getWebSockets?.() ?? []).filter(ws => ws.readyState === 1);  // 1: open; a closing one isn't "here"
+  }
+
+  broadcast() {
+    const sockets = this.sockets();
+    if (!sockets.length) return;
+    const msg = JSON.stringify({ t: 'state', ...this.snapshot() });
+    for (const ws of sockets) try { ws.send(msg); } catch { }
+  }
+
+  openSocket(who) {
+    if (this.sockets().length >= MAX_SOCKETS) return json(503, { error: 'too many connections' });
+    const { 0: client, 1: server } = new WebSocketPair();
+    this.host.acceptWebSocket(server);
+    server.serializeAttachment({ who, typing: false, away: false, doing: '', n: 0, since: Date.now() });
+    this.broadcast();  // the new page gets the state, everyone else sees it arrive
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // the page sends { t: 'presence', typing, away, doing } only when one of them changes
+  webSocketMessage(ws, message) {
+    if (typeof message !== 'string' || message.length > MAX_SOCKET_MSG) return;
+    const a = ws.deserializeAttachment();
+    if (!a) return;
+    const now = Date.now();
+    if (now - a.since > 60000) { a.n = 0; a.since = now; }
+    if (++a.n > MAX_SOCKET_MSGS_PER_MIN) return ws.serializeAttachment(a);
+    let m;
+    try { m = JSON.parse(message); } catch { return ws.serializeAttachment(a); }
+    if (!a.who || !m || m.t !== 'presence') return ws.serializeAttachment(a);  // guests watch, they don't show up
+    const doing = typeof m.doing === 'string' && DOING.test(m.doing) ? m.doing : '';
+    const changed = a.typing !== (m.typing === true) || a.away !== (m.away === true) || a.doing !== doing;
+    Object.assign(a, { typing: m.typing === true, away: m.away === true, doing });
+    ws.serializeAttachment(a);
+    if (changed) this.broadcast();
+  }
+
+  webSocketClose(ws) {
+    try { ws.close(1000); } catch { }
+    const a = ws.deserializeAttachment();
+    if (a && a.who) {
+      const now = Date.now() / 1000;
+      this.lastSeen.set(a.who, now);
+      this.sql.exec('INSERT OR REPLACE INTO seen (name, at) VALUES (?, ?)', a.who, now);
+    }
+    this.broadcast();
+  }
+
+  webSocketError(ws) {
+    this.webSocketClose(ws);
   }
 
   addEvent(who, kind, value) {
@@ -119,11 +182,15 @@ export class Smoke extends DurableObject {
 
   // presence comes from the session, so nobody can show up as someone else
   checkIn(who, q) {
-    if (!who) return;
+    if (!who) return false;
     const doing = q.get('doing') || '';
+    const before = this.presence.get(who);
+    const next = { seen: Date.now() / 1000, typing: q.get('typing') === '1', away: q.get('away') === '1', doing: DOING.test(doing) ? doing : '' };
     this.presence.delete(who);
-    this.presence.set(who, { seen: Date.now() / 1000, typing: q.get('typing') === '1', away: q.get('away') === '1', doing: DOING.test(doing) ? doing : '' });
+    this.presence.set(who, next);
     if (this.presence.size > MAX_PRESENCE) this.presence.delete(this.presence.keys().next().value);  // oldest check-in
+    // returns whether pages on a socket should hear about it (polling is the fallback, e.g. behind a proxy without WebSockets)
+    return !before || before.typing !== next.typing || before.away !== next.away || before.doing !== next.doing;
   }
 
   isRateLimited(ip) {
@@ -148,7 +215,19 @@ export class Smoke extends DurableObject {
     }
     const { events, rsvp, people } = this.cached;
     const now = Date.now() / 1000, presence = {};
+    for (const [who, at] of this.lastSeen) presence[who] = { ago: Math.floor(now - at), left: true, typing: false, away: false, doing: '' };  // their last page closed
     for (const [who, p] of this.presence) presence[who] = { ago: Math.floor(now - p.seen), typing: p.typing, away: p.away, doing: p.doing };
+    // an open socket means here right now; with several tabs: away only if all are, typing or busy if any is
+    const live = {};
+    for (const ws of this.sockets()) {
+      const a = ws.deserializeAttachment();
+      if (!a || !a.who) continue;
+      const l = live[a.who] ??= { ago: 0, live: true, typing: false, away: true, doing: '' };
+      l.typing ||= a.typing;
+      l.away &&= a.away;
+      l.doing ||= a.doing;
+    }
+    Object.assign(presence, live);
     return { breaks: BREAKS, break_minutes: BREAK_MINUTES, people, rsvp, presence, events };
   }
 
@@ -244,8 +323,12 @@ export class Smoke extends DurableObject {
     const token = cookieToken(request);
     const tokenHash = token ? await sha256(token) : '';
     if (request.method === 'GET') {
+      if (url.pathname === '/api/ws') {
+        if (request.headers.get('Upgrade') !== 'websocket') return json(426, { error: 'websocket only' });
+        return this.openSocket(this.sessionName(tokenHash));  // the name is fixed for the socket's life; the page reconnects after login
+      }
       if (url.pathname !== '/api/state') return json(404, { error: 'not found' });
-      this.checkIn(this.sessionName(tokenHash), url.searchParams);
+      if (this.checkIn(this.sessionName(tokenHash), url.searchParams)) this.broadcast();
       return json(200, this.snapshot());
     }
     if (request.method !== 'POST') return json(405, { error: 'method not allowed' });
@@ -255,11 +338,19 @@ export class Smoke extends DurableObject {
     try { data = body ? JSON.parse(body) : {}; } catch { return json(400, { error: 'bad json' }); }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return json(400, { error: 'bad json' });
     if (this.isRateLimited(request.headers.get('CF-Connecting-IP') || 'unknown')) return json(429, { error: 'slow down' });
-    if (url.pathname === '/api/login') return this.login(data, token, tokenHash);
+    if (url.pathname === '/api/login') {
+      const res = await this.login(data, token, tokenHash);
+      if (res.ok) this.broadcast();  // a new name may have joined the crew
+      return res;
+    }
     if (url.pathname === '/api/logout') {
       // every browser with this name, so a login nobody can reach any more can't keep it claimed
-      this.sql.exec('DELETE FROM sessions WHERE name = ?', this.sessionName(tokenHash));
+      const name = this.sessionName(tokenHash);
+      this.sql.exec('DELETE FROM sessions WHERE name = ?', name);
       this.sessions.clear();
+      // their open pages are logged out too: closing makes them reconnect as guests
+      if (name) for (const ws of this.sockets()) if (ws.deserializeAttachment()?.who === name) try { ws.close(4001, 'logged out'); } catch { }
+      this.broadcast();
       return withCookie(json(200, this.snapshot()), cookie('', 0));
     }
     // writes act as the session's name; a `who` in the body is ignored (serve.py still reads it)
@@ -271,6 +362,8 @@ export class Smoke extends DurableObject {
       this.savePin(who, await hashPin(who, pin));
       return json(200, { pin: true });
     }
-    return this.apply(url.pathname, who, data);
+    const res = this.apply(url.pathname, who, data);
+    if (res.ok && url.pathname !== '/api/link') this.broadcast();
+    return res;
   }
 }
