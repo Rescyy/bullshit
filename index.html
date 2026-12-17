@@ -267,7 +267,7 @@
     function tickClock() {
       const b = nextBreak();
       $('clock').textContent = countdown(b);
-      if (b.now && wasNow === false && state.rsvp[state.me] !== 'no') notify(`🚬 ${b.label}. balcony. now.`, 'the break started', 'break');
+      if (b.now && wasNow === false && state.rsvp[state.me] !== 'no') notify(`🚬 ${b.label}. balcony. now.`, SB.weatherFor?.(b.start) || 'the break started', 'break');
       wasNow = b.now;
       if (b.label === shownBreak) return;
       if (shownBreak && !state.online) { state.rsvp = {}; setGoing(false); renderCrew(); }
@@ -290,16 +290,19 @@
       npm: 'installing a lighter', top: 'watching processes', sudo: 'trying sudo (denied)', yes: 'saying yes', no: 'saying no (shame)',
       say: 'just said something', poke: 'poking someone', summon: 'summoning everyone', cough: 'coughing', excuse: 'writing an excuse',
       schedule: 'checking the schedule', theme: 'redecorating', login: 'just arrived 👋', status: 'checking who is going',
-      help: 'reading the manual', chat: 'reading the chat', git: 'fighting git'
+      help: 'reading the manual', weather: 'checking the sky', news: 'reading the release notes', changelog: 'reading the release notes', forecast: 'checking the sky', meteo: 'checking the sky', chat: 'reading the chat', git: 'fighting git'
     };
     const since = s => s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`;
     // a visible tab checks in every poll; browsers throttle hidden tabs' timers to about once a minute
     const HERE_S = 4 * POLL_MS / 1000, AWAY_S = 90;
-    const isHere = x => x && x.ago <= (x.away ? AWAY_S : HERE_S);
+    // a page on a socket only hears about changes, so "seen 5m ago" counts on from when the snapshot came in
+    let presenceAt = Date.now();
+    const agoOf = x => x.live ? 0 : x.ago + Math.floor((Date.now() - presenceAt) / 1000);
+    const isHere = x => x && !x.left && agoOf(x) <= (x.away ? AWAY_S : HERE_S);
     function presenceText(p) {
       const x = state.presence[p];
       if (!x) return 'not seen yet';
-      if (!isHere(x)) return `seen ${since(x.ago)}`;
+      if (!isHere(x)) return `seen ${since(agoOf(x))}`;
       if (x.doing) return Object.hasOwn(DOING, x.doing) ? DOING[x.doing] : `running ${x.doing}`;
       if (x.typing) return 'typing…';
       return x.away ? 'away (other tab)' : 'online';
@@ -386,6 +389,7 @@
       if (Array.isArray(s.people) && s.people.length) state.people = s.people;
       state.rsvp = s.rsvp || {};
       state.presence = s.presence || {};
+      presenceAt = Date.now();
       state.events = s.events || [];
       for (const e of state.events) {
         if (e.id <= lastId) continue;
@@ -425,6 +429,66 @@
       }
     }
 
+    // ---------- live updates: one WebSocket brings every change as it happens ----------
+    // Polling (sync every POLL_MS) is only the fallback while the socket is down, and for serve.py, which has none.
+    let ws = null, wsWho = null, wsRetry = 1000, wsFailed = 0, wsWorked = false, pollTimer = 0, sentPresence = '';
+    const socketOpen = () => ws && ws.readyState === 1;
+    function startPolling() { if (!pollTimer) pollTimer = setInterval(sync, POLL_MS); }
+    function stopPolling() { clearInterval(pollTimer); pollTimer = 0; }
+
+    // same fields as presenceQuery, sent only when one changes
+    function sendPresence() {
+      if (!socketOpen() || !state.me) return;
+      const typing = !!(cmd.value.trim() && Date.now() - lastKey < TYPING_MS);
+      const doing = busy ? currentCmd : !typing && Date.now() - lastCmdEnd < 5000 ? currentCmd : '';
+      const m = JSON.stringify({ t: 'presence', typing, away: document.hidden, doing });
+      if (m !== sentPresence) { ws.send(m); sentPresence = m; }
+    }
+    // something changed on this page: tell the others now
+    const pulse = () => socketOpen() ? sendPresence() : sync();
+
+    function openSocket() {
+      if (!('WebSocket' in window)) return startPolling();
+      const url = new URL('api/ws', location.href);
+      url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      if (API_KEY) url.searchParams.set('k', API_KEY);
+      const s = ws = new WebSocket(url);
+      wsWho = state.me;  // the server takes the name from the cookie when the socket opens
+      s.onopen = () => {
+        if (ws !== s) return;
+        wsRetry = 1000; wsFailed = 0; wsWorked = true; stopPolling(); sentPresence = '';
+        $('net').textContent = '● live';
+        sendPresence();
+      };
+      s.onmessage = e => {
+        if (ws !== s || e.data === 'pong') return;
+        let d;
+        try { d = JSON.parse(e.data); } catch { return; }
+        if (d.t === 'state') applyState(d);
+      };
+      s.onclose = () => {
+        if (ws !== s) return;  // replaced on purpose by reconnectSocket
+        ws = null;
+        startPolling();  // keeps the page working while the socket is down
+        // a server that never accepted one (serve.py) gets 3 tries, then polling for good instead of an error a minute
+        if (!wsWorked && ++wsFailed >= 3) return;
+        setTimeout(openSocket, wsRetry);
+        wsRetry = Math.min(wsRetry * 2, 60000);
+      };
+    }
+    // after login or logout the socket has to reopen to carry the new cookie
+    function reconnectSocket() {
+      if (!state.online) return;
+      const old = ws;
+      ws = null;
+      if (old) { old.onclose = null; old.close(); }
+      openSocket();
+    }
+    setInterval(sendPresence, 1000);  // typing stops counting TYPING_MS after the last key; this notices
+    setInterval(() => ws && ws.readyState === 1 && ws.send('ping'), 30000);  // the server answers without waking up
+    setInterval(() => { if (state.online) renderCrew(); }, 10000);  // "seen 2m ago" keeps counting with no news
+    document.addEventListener('visibilitychange', sendPresence);
+
     // creates the user's row on the server the first time a name logs in. Every page load repeats it,
     // so a failed call is retried and people who logged in before the users table existed get a row too.
     // Returns the error message, or '' when it worked or there is nothing to do (offline or no name).
@@ -433,7 +497,11 @@
     let noPin = false;  // logged in with a name from before PINs; serve.py has no PINs, so it stays false there
     async function register(proof) {
       if (!state.online || !state.me) return '';
-      try { noPin = (await api('/api/login', { who: state.me, ...proof })).pin === false; return ''; }
+      try {
+        noPin = (await api('/api/login', { who: state.me, ...proof })).pin === false;
+        if (wsWho !== state.me) reconnectSocket();
+        return '';
+      }
       catch (err) { return err.message; }
     }
 
@@ -587,7 +655,7 @@
       busy = true; cmd.disabled = true;
       try {
         const pending = dispatch(v, raw);
-        if (state.online) sync();
+        if (state.online) pulse();
         const res = await pending;
         if (Array.isArray(res)) res.forEach(l => print(l));
       } catch (err) {
@@ -600,7 +668,7 @@
     cmd.addEventListener('input', () => {
       const wasIdle = Date.now() - lastKey > TYPING_MS;
       lastKey = Date.now();
-      if (wasIdle && state.online) sync();
+      if (wasIdle && state.online) pulse();
     });
 
     const hist = [];
@@ -720,6 +788,7 @@
     add('logout', async () => {
       if (state.online) await api('/api/logout', {});
       setMe('');
+      reconnectSocket();
       return ['logged out, in your other browsers too. you are a mysterious guest now.'];
     }, { group: G, hidden: true });
     add('pin', async () => {
@@ -855,7 +924,7 @@
         state.online = true;
         renderCrew();
         $('net').textContent = '● live';
-        setInterval(sync, POLL_MS);
+        openSocket();
       } catch (err) {
         return err.message === 'bad key' ? '⚠ the link needs its #k= key · local only' : '⚠ offline · local only';
       }
@@ -916,6 +985,8 @@
   <script src="cmds/games.js"></script>
   <script src="cmds/devops.js"></script>
   <script src="cmds/fx.js"></script>
+  <script src="cmds/weather.js"></script>
+  <script src="cmds/news.js"></script>
   <script>SB.boot();</script>
 </body>
 </html>

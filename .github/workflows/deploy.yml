@@ -27,6 +27,7 @@ jobs:
           node-version: 22
       - run: node --check worker/index.js
       - run: node worker/login.test.mjs
+      - run: node worker/live.test.mjs
       - run: python3 -m py_compile serve.py
       - run: npx -y wrangler@4.31.0 deploy --dry-run --outdir dist
 
