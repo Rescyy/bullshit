@@ -67,6 +67,10 @@ export class Smoke extends DurableObject {
     this.tz = env.TZ_NAME || 'UTC';
     this.presence = new Map();     // who -> check-in; transient on purpose
     this.recentPosts = new Map();  // ip -> POST times in the last minute
+    // Every poll needs the same chat, crew and RSVPs, so they are read once and kept until something is written
+    // (the free plan allows 5M rows read a day; uncached, a poll reads about 100). Lost when the object sleeps, which is fine.
+    this.cached = null;            // { since, events, rsvp, people }
+    this.sessions = new Map();     // token hash -> name ('' when unknown); cleared on login and logout
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS events (
       id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, at REAL NOT NULL)`);
@@ -84,6 +88,7 @@ export class Smoke extends DurableObject {
 
   addEvent(who, kind, value) {
     this.sql.exec('INSERT INTO events (who, kind, value, at) VALUES (?, ?, ?, ?)', who, kind, value, Date.now() / 1000);
+    this.cached = null;
   }
 
   // An answer counts for the next break, so only answers after the previous break ended are current.
@@ -121,11 +126,16 @@ export class Smoke extends DurableObject {
   }
 
   snapshot() {
-    const events = this.sql.exec('SELECT id, who, kind, value, at FROM events ORDER BY id DESC LIMIT 50').toArray().reverse();
-    const rsvp = {};
-    for (const r of this.sql.exec("SELECT who, value FROM events WHERE kind = 'rsvp' AND at >= ? ORDER BY id", this.rsvpSince(Date.now())))
-      rsvp[r.who] = r.value;
-    const people = this.sql.exec('SELECT name FROM users ORDER BY rowid LIMIT ?', MAX_CREW).toArray().map(r => r.name);
+    const since = this.rsvpSince(Date.now());  // changes when a break ends, which also starts a fresh RSVP list
+    if (!this.cached || this.cached.since !== since) {
+      const events = this.sql.exec('SELECT id, who, kind, value, at FROM events ORDER BY id DESC LIMIT 50').toArray().reverse();
+      const rsvp = {};
+      for (const r of this.sql.exec("SELECT who, value FROM events WHERE kind = 'rsvp' AND at >= ? ORDER BY id", since))
+        rsvp[r.who] = r.value;
+      const people = this.sql.exec('SELECT name FROM users ORDER BY rowid LIMIT ?', MAX_CREW).toArray().map(r => r.name);
+      this.cached = { since, events, rsvp, people };
+    }
+    const { events, rsvp, people } = this.cached;
     const now = Date.now() / 1000, presence = {};
     for (const [who, p] of this.presence) presence[who] = { ago: Math.floor(now - p.seen), typing: p.typing, away: p.away, doing: p.doing };
     return { breaks: BREAKS, break_minutes: BREAK_MINUTES, people, rsvp, presence, events };
@@ -133,7 +143,10 @@ export class Smoke extends DurableObject {
 
   sessionName(tokenHash) {
     if (!tokenHash) return '';
+    if (this.sessions.has(tokenHash)) return this.sessions.get(tokenHash);
     const row = this.sql.exec('SELECT name FROM sessions WHERE token_hash = ?', tokenHash).toArray()[0];
+    if (this.sessions.size >= 1000) this.sessions.clear();  // made-up cookies can't grow it without bound
+    this.sessions.set(tokenHash, row ? row.name : '');
     return row ? row.name : '';
   }
 
@@ -161,6 +174,8 @@ export class Smoke extends DurableObject {
     if (current) this.sql.exec('DELETE FROM sessions WHERE token_hash = ?', tokenHash);  // switching names logs the old one out
     this.sql.exec('INSERT INTO sessions (token_hash, name, created_at) VALUES (?, ?, ?)', freshHash, who, now);
     this.sql.exec('INSERT OR IGNORE INTO users (name, created_at) VALUES (?, ?)', who, now);
+    this.sessions.clear();
+    this.cached = null;  // a new name joins the crew
     return withCookie(json(200, this.snapshot()), cookie(fresh, SESSION_SECONDS));
   }
 
@@ -204,6 +219,7 @@ export class Smoke extends DurableObject {
     if (url.pathname === '/api/login') return this.login(data, token, tokenHash);
     if (url.pathname === '/api/logout') {
       if (tokenHash) this.sql.exec('DELETE FROM sessions WHERE token_hash = ?', tokenHash);
+      this.sessions.clear();
       return withCookie(json(200, this.snapshot()), cookie('', 0));
     }
     // writes act as the session's name; a `who` in the body is ignored (serve.py still reads it)
