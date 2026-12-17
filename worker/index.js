@@ -3,6 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const NAME = /^[a-z][a-z0-9_-]{0,15}$/;
+const PIN = /^[0-9]{4}$/;
 const DOING = /^[a-z0-9-]{1,16}$/;
 const MAX_BODY = 2048, MAX_TEXT = 200;
 const BREAKS = ['11:00', '13:00', '16:00', '18:00'];
@@ -12,6 +13,10 @@ const FIRST_CREW = ['victor', 'dan'];
 const KEEP_SECONDS = 7 * 24 * 3600;
 const COOKIE = 'sb_session';
 const SESSION_SECONDS = 400 * 24 * 3600;  // browsers cap cookies at 400 days; every page load renews it
+// a name nobody used for this long is free again, so a lost browser or a forgotten PIN can't keep it forever
+const CLAIM_SECONDS = 30 * 24 * 3600, NO_PIN_CLAIM_SECONDS = 24 * 3600;
+const PIN_TRIES = 5, PIN_LOCK_SECONDS = 3600;  // 10000 PINs at 5 guesses an hour take months
+const TOUCH_SECONDS = 3600;       // how often a session in use saves that it is (every poll would be too many writes)
 const LINK_SECONDS = 600, LINK_TRIES = 5;
 const LINK_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  // no 0/O or 1/I/L
 
@@ -39,6 +44,9 @@ async function sha256(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
+
+// ponytail: a plain salted hash; no hash protects 4 digits from someone who can read the database, the lock is what stops guessing
+const hashPin = (who, pin) => sha256(`pin:${who}:${pin}`);
 
 // the session token from the cookie, or '' when there is none
 function cookieToken(request) {
@@ -70,15 +78,18 @@ export class Smoke extends DurableObject {
     // Every poll needs the same chat, crew and RSVPs, so they are read once and kept until something is written
     // (the free plan allows 5M rows read a day; uncached, a poll reads about 100). Lost when the object sleeps, which is fine.
     this.cached = null;            // { since, events, rsvp, people }
-    this.sessions = new Map();     // token hash -> name ('' when unknown); cleared on login and logout
+    this.sessions = new Map();     // token hash -> { name ('' when unknown), seen }; cleared on login and logout
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS events (
       id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, at REAL NOT NULL)`);
     this.sql.exec('CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, created_at REAL NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS events_kind_at ON events (kind, at)');
-    // a name is claimed while at least one browser holds a session for it; only the token's hash is stored
+    // one row per logged-in browser; only the token's hash is stored. created_at is really "last used": sessionName keeps it fresh
     this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, name TEXT NOT NULL, created_at REAL NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS sessions_name ON sessions (name)');
+    // a name is claimed while its PIN was used (seen) in the last CLAIM_SECONDS. Names from before PINs have no row until
+    // their browser sets one; until then they are claimed while a session was used in the last NO_PIN_CLAIM_SECONDS
+    this.sql.exec('CREATE TABLE IF NOT EXISTS pins (name TEXT PRIMARY KEY, hash TEXT NOT NULL, seen REAL NOT NULL, tries INTEGER NOT NULL, locked_until REAL NOT NULL)');
     // one short-lived code per name lets another device of the same person log in
     this.sql.exec('CREATE TABLE IF NOT EXISTS link_codes (name TEXT PRIMARY KEY, code TEXT NOT NULL, expires REAL NOT NULL, tries INTEGER NOT NULL)');
     if (!this.sql.exec('SELECT 1 FROM users LIMIT 1').toArray().length)
@@ -143,26 +154,44 @@ export class Smoke extends DurableObject {
 
   sessionName(tokenHash) {
     if (!tokenHash) return '';
-    if (this.sessions.has(tokenHash)) return this.sessions.get(tokenHash);
-    const row = this.sql.exec('SELECT name FROM sessions WHERE token_hash = ?', tokenHash).toArray()[0];
-    if (this.sessions.size >= 1000) this.sessions.clear();  // made-up cookies can't grow it without bound
-    this.sessions.set(tokenHash, row ? row.name : '');
-    return row ? row.name : '';
+    let session = this.sessions.get(tokenHash);
+    if (!session) {
+      session = this.sql.exec('SELECT name, created_at AS seen FROM sessions WHERE token_hash = ?', tokenHash).toArray()[0] || { name: '', seen: 0 };
+      if (this.sessions.size >= 1000) this.sessions.clear();  // made-up cookies can't grow it without bound
+      this.sessions.set(tokenHash, session);
+    }
+    const now = Date.now() / 1000;
+    if (session.name && now - session.seen > TOUCH_SECONDS) {
+      this.sql.exec('UPDATE sessions SET created_at = ? WHERE token_hash = ?', now, tokenHash);
+      this.sql.exec('UPDATE pins SET seen = ? WHERE name = ?', now, session.name);
+      session.seen = now;
+    }
+    return session.name;
   }
 
-  // Claims `who` for this browser. Unclaimed names are free; a claimed one needs a code from `link` on a device that has it.
+  savePin(who, hash) {
+    this.sql.exec('INSERT OR REPLACE INTO pins (name, hash, seen, tries, locked_until) VALUES (?, ?, ?, 0, 0)', who, hash, Date.now() / 1000);
+  }
+
+  // Claims `who` for this browser. A free name needs a new PIN; a claimed one its PIN or a code from `link` on a device that has it.
   // Everything after the hashing runs without an await, so two browsers can't both claim the same free name.
   async login(data, token, tokenHash) {
     const who = String(data.who ?? '').toLowerCase();
     if (!NAME.test(who)) return json(400, { error: 'bad name' });
+    const pin = String(data.pin ?? ''), pinHash = PIN.test(pin) ? await hashPin(who, pin) : '';
     const fresh = randomToken(), freshHash = await sha256(fresh);  // hashed up front: no await below this line
     const now = Date.now() / 1000;
     const current = this.sessionName(tokenHash);
-    if (current === who) return withCookie(json(200, this.snapshot()), cookie(token, SESSION_SECONDS));  // renews the cookie
-    const claimed = this.sql.exec('SELECT 1 FROM sessions WHERE name = ? LIMIT 1', who).toArray().length > 0;
-    if (claimed) {
-      const code = String(data.code ?? '').trim().toUpperCase();
-      if (!code) return json(409, { error: 'name taken' });
+    const saved = this.sql.exec('SELECT hash, seen, tries, locked_until FROM pins WHERE name = ?', who).toArray()[0];
+    if (current === who) return withCookie(json(200, { ...this.snapshot(), pin: !!saved }), cookie(token, SESSION_SECONDS));  // renews the cookie
+    const claimed = saved ? saved.seen > now - CLAIM_SECONDS
+      : this.sql.exec('SELECT 1 FROM sessions WHERE name = ? AND created_at > ? LIMIT 1', who, now - NO_PIN_CLAIM_SECONDS).toArray().length > 0;
+    const code = String(data.code ?? '').trim().toUpperCase();
+    if (!claimed) {
+      if (!pinHash) return json(409, { error: 'pick a pin' });
+      this.sql.exec('DELETE FROM sessions WHERE name = ?', who);  // only idle ones are left: log them out
+      this.savePin(who, pinHash);
+    } else if (code) {
       const link = this.sql.exec('SELECT code, expires, tries FROM link_codes WHERE name = ?', who).toArray()[0];
       if (!link || link.expires < now || !safeEqual(code, link.code)) {
         if (link && link.tries + 1 >= LINK_TRIES) this.sql.exec('DELETE FROM link_codes WHERE name = ?', who);
@@ -170,13 +199,23 @@ export class Smoke extends DurableObject {
         return json(403, { error: 'bad code' });
       }
       this.sql.exec('DELETE FROM link_codes WHERE name = ?', who);
+    } else {
+      if (!saved) return json(409, { error: 'name taken' });
+      if (!pin) return json(409, { error: 'pin needed' });
+      if (saved.locked_until > now) return json(429, { error: 'pin locked' });
+      if (!safeEqual(pinHash, saved.hash)) {
+        const lock = saved.tries + 1 >= PIN_TRIES;
+        this.sql.exec('UPDATE pins SET tries = ?, locked_until = ? WHERE name = ?', lock ? 0 : saved.tries + 1, lock ? now + PIN_LOCK_SECONDS : 0, who);
+        return json(403, { error: 'wrong pin' });
+      }
+      this.savePin(who, pinHash);  // resets the tries
     }
     if (current) this.sql.exec('DELETE FROM sessions WHERE token_hash = ?', tokenHash);  // switching names logs the old one out
     this.sql.exec('INSERT INTO sessions (token_hash, name, created_at) VALUES (?, ?, ?)', freshHash, who, now);
     this.sql.exec('INSERT OR IGNORE INTO users (name, created_at) VALUES (?, ?)', who, now);
     this.sessions.clear();
     this.cached = null;  // a new name joins the crew
-    return withCookie(json(200, this.snapshot()), cookie(fresh, SESSION_SECONDS));
+    return withCookie(json(200, { ...this.snapshot(), pin: !claimed || !!saved }), cookie(fresh, SESSION_SECONDS));
   }
 
   apply(path, who, data) {
@@ -225,6 +264,12 @@ export class Smoke extends DurableObject {
     // writes act as the session's name; a `who` in the body is ignored (serve.py still reads it)
     const who = this.sessionName(tokenHash);
     if (!who) return json(401, { error: 'login first' });
+    if (url.pathname === '/api/pin') {  // no old PIN needed: a logged-in browser is how a forgotten one gets replaced
+      const pin = String(data.pin ?? '');
+      if (!PIN.test(pin)) return json(400, { error: 'a PIN is 4 digits' });
+      this.savePin(who, await hashPin(who, pin));
+      return json(200, { pin: true });
+    }
     return this.apply(url.pathname, who, data);
   }
 }

@@ -428,44 +428,95 @@
     // so a failed call is retried and people who logged in before the users table existed get a row too.
     // Returns the error message, or '' when it worked or there is nothing to do (offline or no name).
     // On the Cloudflare server the login also gives this browser a session cookie that claims the name;
-    // a name claimed by another browser needs the code from `link` on that browser.
-    async function register(code) {
+    // a new name needs a PIN, and a claimed one its PIN or the code from `link` on a browser that has it (proof: { pin } or { code }).
+    let noPin = false;  // logged in with a name from before PINs; serve.py has no PINs, so it stays false there
+    async function register(proof) {
       if (!state.online || !state.me) return '';
-      try { await api('/api/login', code ? { who: state.me, code } : { who: state.me }); return ''; }
+      try { noPin = (await api('/api/login', { who: state.me, ...proof })).pin === false; return ''; }
       catch (err) { return err.message; }
     }
 
-    // logs in as name, asking for a link code when another browser has it; returns whether it worked
+    // asks for a new PIN, twice because it is hidden; returns '' when cancelled
+    async function newPin() {
+      for (;;) {
+        const pin = (await ask('pick a 4-digit PIN <span class="d">(to log in from other browsers. not your bank one. enter to cancel)</span>', true)).trim();
+        if (!pin) return '';
+        if (!/^[0-9]{4}$/.test(pin)) print('<span class="r">exactly 4 digits.</span>');
+        else if ((await ask('once more', true)).trim() === pin) return pin;
+        else print('<span class="r">those two don\'t match.</span>');
+      }
+    }
+
+    async function setPin() {
+      const pin = await newPin();
+      if (!pin) return ['<span class="d">cancelled. type</span> <span class="c">pin</span> <span class="d">any time to pick one.</span>'];
+      await api('/api/pin', { who: state.me, pin });
+      noPin = false;
+      return [`<span class="g">✓ PIN saved.</span> <span class="d">log in anywhere with</span> <span class="c">login ${esc(state.me)}</span>`];
+    }
+
+    async function askMissingPin() {
+      if (!noPin) return;
+      print(`<span class="y">${esc(state.me)} has no PIN yet.</span>`);
+      try { (await setPin()).forEach(l => print(l)); }
+      catch (err) { print(`<span class="r">couldn't save the PIN (${esc(err.message)}).</span> try <span class="c">pin</span>.`); }
+    }
+
+    const LOGIN_ERRORS = {
+      cancelled: 'login cancelled.',
+      'name taken': 'that name is in use in another browser.',
+      'bad code': 'wrong or expired code.',
+      'wrong pin': 'wrong PIN.',
+      'pin locked': 'too many wrong PINs. try again in an hour, or use a code from <span class="c">link</span>.',
+      'pin needed': 'that name has a PIN now. try again.',
+      'pick a pin': 'that name needs a new PIN. try again.',
+      'slow down': 'too many tries. wait a minute.',
+    };
+
+    // logs in as name, asking for a PIN or a link code when the server wants one; returns whether it worked
     async function claim(name) {
       const prev = state.me;
       setMe(name);
       let error = await register();
-      if (error === 'name taken') {
-        const code = (await ask(`<span class="c">${esc(name)}</span> is claimed by another browser. type the code from <span class="c">link</span> there <span class="d">(enter to cancel)</span>`)).trim();
-        error = code ? await register(code) : 'cancelled';
+      if (error === 'pick a pin') {
+        const pin = await newPin();
+        error = pin ? await register({ pin }) : 'cancelled';
+      } else if (error === 'pin needed') {
+        const a = (await ask(`PIN for <span class="c">${esc(name)}</span>? <span class="d">(or a code from</span> <span class="c">link</span><span class="d">. enter to cancel. forgot it? type</span> <span class="c">pin</span> <span class="d">in a browser that is logged in)</span>`, true)).trim();
+        error = a ? await register(a.length > 4 ? { code: a } : { pin: a }) : 'cancelled';
+      } else if (error === 'name taken') {
+        const code = (await ask(`<span class="c">${esc(name)}</span> is claimed by another browser and has no PIN yet. type the code from <span class="c">link</span> there <span class="d">(enter to cancel). lost that browser? the name is free again after a day without use.</span>`)).trim();
+        error = code ? await register({ code }) : 'cancelled';
       }
-      if (['name taken', 'bad code', 'cancelled'].includes(error)) {
+      if (Object.hasOwn(LOGIN_ERRORS, error)) {
         setMe(prev);
-        print(`<span class="r">${error === 'bad code' ? 'wrong or expired code.' : `${esc(name)} stays theirs.`}</span>`);
+        print(`<span class="r">${LOGIN_ERRORS[error]}</span>`);
         return false;
       }
       if (error) print(`<span class="y">couldn't save you on the server (${esc(error)}). it retries when the page reloads.</span>`);
+      await askMissingPin();
       return true;
     }
 
     // on page load: renews the session; a stored name this browser no longer holds is dropped
     async function registerOnLoad() {
-      if (await register() !== 'name taken') return;
-      print(`<span class="y">${esc(state.me)} is claimed by another browser now. <span class="c">login ${esc(state.me)}</span> with a code from <span class="c">link</span> there.</span>`);
+      if (!['name taken', 'pin needed', 'pick a pin'].includes(await register())) return;
+      print(`<span class="y">you're logged out in this browser. <span class="c">login ${esc(state.me)}</span> to get back in.</span>`);
       setMe('');
     }
 
     // ---------- input: commands + SB.ask ----------
     let asking = null;
-    function ask(question) {
+    function ask(question, secret = false) {  // secret: typed as dots, and not echoed
       print(`<span class="m">?</span> ${question}`);
+      cmd.type = secret ? 'password' : 'text';
       cmd.disabled = false; cmd.focus();
       return new Promise(res => asking = res);
+    }
+    function answer(v) {
+      const r = asking;
+      asking = null; cmd.value = ''; cmd.type = 'text'; cmd.disabled = true;
+      r(v);
     }
 
     async function ensureMe() {
@@ -557,12 +608,12 @@
       if (e.key === 'Enter') {
         const v = cmd.value;
         cmd.value = '';
-        if (asking) { const r = asking; asking = null; print(`<span class="d">›</span> ${esc(v)}`); cmd.disabled = true; r(v); return; }
+        if (asking) { print(`<span class="d">›</span> ${cmd.type === 'password' ? '•'.repeat(v.length) : esc(v)}`); answer(v); return; }
         if (v.trim()) hist.push(v);
         hi = hist.length;
         run(v);
       }
-      else if (e.key === 'Escape' && asking) { const r = asking; asking = null; cmd.value = ''; cmd.disabled = true; r(''); }
+      else if (e.key === 'Escape' && asking) answer('');
       else if (e.key === 'ArrowUp' && hi > 0) { e.preventDefault(); cmd.value = hist[--hi]; }
       else if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hi + 1, hist.length); cmd.value = hist[hi] || ''; }
       else if (e.key === 'Tab') {
@@ -670,6 +721,11 @@
       setMe('');
       return ['logged out. you are a mysterious guest now.'];
     }, { group: G, hidden: true });
+    add('pin', async () => {
+      if (!state.online) return offline;
+      if (!state.me) return ['login first: <span class="c">login &lt;name&gt;</span>'];
+      return setPin();
+    }, { group: G, prefix: true, help: 'set or change your 4-digit PIN' });
     add('link', async () => {
       if (!state.online) return offline;
       if (!state.me) return ['login first: <span class="c">login &lt;name&gt;</span>'];
@@ -814,6 +870,7 @@
         const problem = await connect(false);  // not quiet: prints what happened while the page was closed
         if (problem) print(span('y', problem));
         await registerOnLoad();
+        await askMissingPin();
         ready = true; cmd.disabled = false; cmd.focus();
         return;
       }
@@ -842,6 +899,7 @@
       const logins = state.people.map(p => span('c', `login ${esc(p)}`)).join(span('d', ' / '));
       if (!state.me) print(`${span('d', 'psst: ')}${logins}${span('d', ' so people know who you are.')}`);
       if (canNotify && Notification.permission === 'default') print(`${span('d', 'psst: ')}${span('c', 'notify')}${span('d', ' to get pinged when someone pokes you.')}`);
+      await askMissingPin();
       ready = true; cmd.disabled = false; cmd.focus();
     }
 
