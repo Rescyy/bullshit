@@ -64,8 +64,17 @@ assert.equal((await home.post('/api/pin', pin('5678'))).status, 200);
 assert.equal(await browser().login('alex', pin('1234')), 'wrong pin');
 assert.equal(await browser().login('alex', pin('5678')), 'ok');
 
-// logging out everywhere keeps the name; a month without use frees it and logs the old browsers out
-for (const b of [home, phone]) await b.post('/api/logout');
+// logging out does so in every browser, but nobody else's, and the PIN keeps the name
+const dana = browser();
+assert.equal(await dana.login('dana', pin('7777')), 'ok');
+await browser().post('/api/logout');  // a guest
+await home.post('/api/logout');
+for (const b of [home, work, phone]) assert.equal((await b.post('/api/say', { text: 'hi' })).status, 401);
+assert.equal((await dana.post('/api/say', { text: 'hi' })).status, 200);
+assert.equal(await work.login('alex'), 'pin needed');
+assert.equal(await work.login('alex', pin('5678')), 'ok');
+
+// a month without use frees a name and logs the old browsers out
 now += 29 * DAY;
 assert.equal(await thief.login('alex'), 'pin needed');
 await work.poll();  // using it counts, without typing the PIN
@@ -75,7 +84,7 @@ now += 2 * DAY;
 assert.equal(await thief.login('alex', pin('4321')), 'ok');
 assert.equal((await work.post('/api/say', { text: 'hi' })).status, 401);
 
-// names from before PINs: kept while used, asked for a PIN, free after a day
+// names from before PINs: kept while used, asked for a PIN, free after a day or a logout
 const old = browser();
 await old.login('dan', pin('1111'));
 db.exec("DELETE FROM pins WHERE name = 'dan'");
@@ -88,4 +97,10 @@ db.exec("DELETE FROM pins WHERE name = 'dan'");
 now += DAY + HOUR;
 assert.equal(await browser().login('dan', pin('3333')), 'ok');
 assert.equal((await old.post('/api/say', { text: 'hi' })).status, 401);
+const lost = browser(), here = browser();
+await lost.login('eve', pin('1111'));
+await here.login('eve', pin('1111'));
+db.exec("DELETE FROM pins WHERE name = 'eve'");
+await here.post('/api/logout');
+assert.equal(await here.login('eve', pin('2222')), 'ok', 'the lost login does not lock eve out');
 console.log('login ok');

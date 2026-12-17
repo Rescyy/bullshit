@@ -257,7 +257,8 @@ export class Smoke extends DurableObject {
     if (this.isRateLimited(request.headers.get('CF-Connecting-IP') || 'unknown')) return json(429, { error: 'slow down' });
     if (url.pathname === '/api/login') return this.login(data, token, tokenHash);
     if (url.pathname === '/api/logout') {
-      if (tokenHash) this.sql.exec('DELETE FROM sessions WHERE token_hash = ?', tokenHash);
+      // every browser with this name, so a login nobody can reach any more can't keep it claimed
+      this.sql.exec('DELETE FROM sessions WHERE name = ?', this.sessionName(tokenHash));
       this.sessions.clear();
       return withCookie(json(200, this.snapshot()), cookie('', 0));
     }

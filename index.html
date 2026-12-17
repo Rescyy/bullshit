@@ -333,6 +333,7 @@
         ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
         : { cache: 'no-store', headers });
       const data = await r.json().catch(() => ({}));
+      if (r.status === 401) { setMe(''); throw new Error('you are logged out in this browser. login <name> to get back in.'); }
       if (!r.ok) throw new Error(data.error || 'HTTP ' + r.status);
       return data;
     }
@@ -719,7 +720,7 @@
     add('logout', async () => {
       if (state.online) await api('/api/logout', {});
       setMe('');
-      return ['logged out. you are a mysterious guest now.'];
+      return ['logged out, in your other browsers too. you are a mysterious guest now.'];
     }, { group: G, hidden: true });
     add('pin', async () => {
       if (!state.online) return offline;
