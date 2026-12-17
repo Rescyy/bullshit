@@ -97,14 +97,14 @@
   <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
 
   <main>
-    <section class="win" id="win" aria-label="Terminal">
+    <section class="win" id="win" data-i18n-label="window.terminal">
       <div class="bar">
         <div class="lights">
-          <button class="r" id="close" type="button" aria-label="Close"></button>
-          <button class="y" id="minimise" type="button" aria-label="Minimise"></button>
-          <button class="g" id="maximise" type="button" aria-label="Maximise"></button>
+          <button class="r" id="close" type="button" data-i18n-label="window.close"></button>
+          <button class="y" id="minimise" type="button" data-i18n-label="window.minimise"></button>
+          <button class="g" id="maximise" type="button" data-i18n-label="window.maximise"></button>
         </div>
-        <div class="title">~/smoke-break — summoning the crew — zsh</div>
+        <div class="title">~/smoke-break — <span data-i18n="window.title"></span> — zsh</div>
       </div>
 
       <div class="out" id="out" role="log" aria-live="polite"></div>
@@ -115,15 +115,15 @@
       </div>
 
       <div class="status">
-        <span class="mode" id="mode">SMOKE</span>
-        <span class="net" id="net">○ offline</span>
+        <span class="mode" id="mode" data-i18n="mode.smoke"></span>
+        <span class="net" id="net" data-i18n="net.offline"></span>
         <span class="grow"></span>
         <span class="clock" id="clock"></span>
         <span class="crew" id="crew"></span>
       </div>
     </section>
 
-    <nav class="chips" aria-label="Quick commands">
+    <nav class="chips" data-i18n-label="window.quick-commands">
       <button type="button" data-cmd="yes">yes</button>
       <button type="button" data-cmd="no">no</button>
       <button type="button" data-cmd="swarm">swarm</button>
@@ -137,7 +137,92 @@
   <button class="dock" id="dock" type="button" hidden>🚬 11:00?</button>
 
   <script>
-  (() => {
+  // ---------- localisation: every phrase the page shows lives in i18n/strings.csv ----------
+  // Columns: key, file and line (where the key is used; `node i18n/sync-csv.mjs` refreshes them and checks the keys),
+  // en, then one column per further language code (ro, ru, ...). The language is localStorage 'sb-lang' if that column
+  // exists, else the browser's first language that has a column, else en; an empty cell falls back to en.
+  // tr(key, vars) fills {name} placeholders. Most values land in innerHTML, like the literals they replaced, so a value
+  // writes &lt; &gt; &amp; for < > & and keeps every {placeholder}. A key missing from the file shows as the key itself.
+  window.L10n = (() => {
+    const table = new Map(), warned = new Set();
+    let lang = 'en', error = '';
+
+    // RFC 4180: a quoted field may hold commas, line breaks and doubled quotes
+    function parseCsv(text) {
+      const rows = [];
+      let row = [], field = '', quoted = false;
+      for (let i = text.charCodeAt(0) === 0xfeff ? 1 : 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+          if (ch !== '"') field += ch;
+          else if (text[i + 1] === '"') { field += '"'; i++; }
+          else quoted = false;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ',') { row.push(field); field = ''; }
+        else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && text[i + 1] === '\n') i++;
+          row.push(field); rows.push(row); row = []; field = '';
+        } else field += ch;
+      }
+      if (field || row.length) { row.push(field); rows.push(row); }
+      return rows;
+    }
+
+    function pickLang(columns) {
+      let saved = '';
+      try { saved = localStorage.getItem('sb-lang') || ''; } catch { }
+      for (const l of [saved, ...(navigator.languages || [navigator.language])]) {
+        const code = String(l || '').toLowerCase();
+        if (columns.includes(code)) return code;
+        if (columns.includes(code.split('-')[0])) return code.split('-')[0];
+      }
+      return 'en';
+    }
+
+    async function load(url) {
+      try {
+        const r = await fetch(url, { cache: 'no-cache' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const [head = [], ...rows] = parseCsv(await r.text());
+        const key = head.indexOf('key'), en = head.indexOf('en');
+        if (key < 0 || en < 0) throw new Error('the header needs key and en columns');
+        lang = pickLang(head.filter(h => h && !['key', 'file', 'line'].includes(h)));
+        const col = head.indexOf(lang);
+        for (const row of rows) if (row[key]) table.set(row[key], row[col] || row[en] || '');
+        document.documentElement.lang = lang;
+      } catch (err) {
+        error = `${url}: ${err.message}`;
+        console.error('smoke-break: strings not loaded,', error);
+      }
+    }
+
+    function tr(key, vars) {
+      let s = table.get(key);
+      if (s === undefined) {
+        if (!error && !warned.has(key)) { warned.add(key); console.warn(`smoke-break: no string "${key}" in i18n/strings.csv`); }
+        s = key;
+      }
+      return vars ? s.replace(/\{(\w+)\}/g, (m, k) => Object.hasOwn(vars, k) ? String(vars[k]) : m) : s;
+    }
+
+    // the values of prefix.1, prefix.2, ... in file order: lists such as excuses and fortunes
+    function list(prefix) {
+      const items = [...table].filter(([k]) => k.startsWith(prefix + '.') && /^\d+$/.test(k.slice(prefix.length + 1))).map(([, v]) => v);
+      return items.length ? items : [prefix];
+    }
+
+    // static markup: data-i18n sets the text, data-i18n-label the aria-label
+    function apply(root = document) {
+      root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n); });
+      root.querySelectorAll('[data-i18n-label]').forEach(el => el.setAttribute('aria-label', tr(el.dataset.i18nLabel)));
+    }
+
+    return { load, tr, has: key => table.has(key), list, apply, get lang() { return lang; }, get error() { return error; } };
+  })();
+  </script>
+  <script>
+  const startApp = () => {
+    const { tr } = L10n;
     const $ = id => document.getElementById(id);
     const out = $('out'), cmd = $('cmd'), win = $('win');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -151,9 +236,11 @@
     const TITLE = document.title;
     const stored = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 
+    L10n.apply();
+
     // people: the crew from the server's users table; this default only lasts until the first snapshot (or for good offline)
     const state = { me: stored('sb-me'), going: false, online: false, rsvp: {}, presence: {}, events: [], people: ['victor', 'dan'] };
-    const psHtml = () => `${esc(state.me || 'guest')}@office <b>~/smoke-break</b> ❯`;
+    const psHtml = () => `${esc(state.me || tr('common.guest'))}@office <b>~/smoke-break</b> ❯`;
     const promptLine = () => `<span class="ps">${psHtml()}</span> `;
 
     // ---------- output helpers ----------
@@ -190,7 +277,7 @@
       bar.className = 'r'; bar.setAttribute('aria-hidden', 'true');
       line.append(bar);
       for (let n = 0; n <= 20; n++) { bar.textContent = `[${'█'.repeat(n)}${'░'.repeat(20 - n)}] ${n * 5}%`; await sleep(60); }
-      line.append(' done');
+      line.append(' ' + tr('progress.done'));
     }
 
     function shake() { win.classList.remove('shake'); void win.offsetWidth; win.classList.add('shake'); }
@@ -215,7 +302,7 @@
     }
 
     function countdown(b = nextBreak()) {
-      if (b.now) return `NOW. GO 🏃 · ${b.label}`;
+      if (b.now) return tr('countdown.now', { time: b.label });
       const s = Math.floor((b.start - Date.now()) / 1000);
       return `T-${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)} → ${b.label}`;
     }
@@ -267,7 +354,7 @@
     function tickClock() {
       const b = nextBreak();
       $('clock').textContent = countdown(b);
-      if (b.now && wasNow === false && state.rsvp[state.me] !== 'no') notify(`🚬 ${b.label}. balcony. now.`, SB.weatherFor?.(b.start) || 'the break started', 'break');
+      if (b.now && wasNow === false && state.rsvp[state.me] !== 'no') notify(tr('notify.break', { time: b.label }), SB.weatherFor?.(b.start) || tr('notify.break-started'), 'break');
       wasNow = b.now;
       if (b.label === shownBreak) return;
       if (shownBreak && !state.online) { state.rsvp = {}; setGoing(false); renderCrew(); }
@@ -279,20 +366,12 @@
     }
     setInterval(tickClock, 1000);
 
-    const rsvpLabel = p => state.rsvp[p] === 'yes' ? '✓ going' : state.rsvp[p] === 'no' ? '✗ nope' : null;
+    const rsvpLabel = p => state.rsvp[p] === 'yes' ? tr('rsvp.going') : state.rsvp[p] === 'no' ? tr('rsvp.nope') : null;
 
-    // what each person's page reported on its last check-in (see presenceQuery)
-    const DOING = {
-      lighter: 'looking for the lighter', vim: 'stuck in vim', quiz: 'taking the quiz', guess: 'guessing when dan shows up',
-      slots: 'gambling 🎰', rps: 'playing rock paper scissors', '8ball': 'consulting the 8-ball', roll: 'rolling dice',
-      matrix: 'in the matrix', swarm: 'SWARMING', party: 'partying 🪩', fireworks: 'launching fireworks', snow: 'making it snow',
-      ssh: 'ssh-ed into the balcony', deploy: 'deploying to the balcony', jira: 'in jira (send help)', standup: 'in a standup',
-      npm: 'installing a lighter', top: 'watching processes', sudo: 'trying sudo (denied)', yes: 'saying yes', no: 'saying no (shame)',
-      say: 'just said something', poke: 'poking someone', summon: 'summoning everyone', cough: 'coughing', excuse: 'writing an excuse',
-      schedule: 'checking the schedule', theme: 'redecorating', login: 'just arrived 👋', status: 'checking who is going',
-      help: 'reading the manual', weather: 'checking the sky', news: 'reading the release notes', changelog: 'reading the release notes', forecast: 'checking the sky', meteo: 'checking the sky', chat: 'reading the chat', git: 'fighting git'
-    };
-    const since = s => s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`;
+    // what each person's page reported on its last check-in (see presenceQuery): a doing.<command> string, else the command
+    const doingText = d => L10n.has('doing.' + d) ? tr('doing.' + d) : tr('presence.running', { cmd: d });
+    const since = s => s < 60 ? tr('time.just-now') : s < 3600 ? tr('time.minutes-ago', { n: Math.floor(s / 60) })
+      : s < 86400 ? tr('time.hours-ago', { n: Math.floor(s / 3600) }) : tr('time.days-ago', { n: Math.floor(s / 86400) });
     // a visible tab checks in every poll; browsers throttle hidden tabs' timers to about once a minute
     const HERE_S = 4 * POLL_MS / 1000, AWAY_S = 90;
     // a page on a socket only hears about changes, so "seen 5m ago" counts on from when the snapshot came in
@@ -301,11 +380,11 @@
     const isHere = x => x && !x.left && agoOf(x) <= (x.away ? AWAY_S : HERE_S);
     function presenceText(p) {
       const x = state.presence[p];
-      if (!x) return 'not seen yet';
-      if (!isHere(x)) return `seen ${since(agoOf(x))}`;
-      if (x.doing) return Object.hasOwn(DOING, x.doing) ? DOING[x.doing] : `running ${x.doing}`;
-      if (x.typing) return 'typing…';
-      return x.away ? 'away (other tab)' : 'online';
+      if (!x) return tr('presence.not-seen');
+      if (!isHere(x)) return tr('presence.seen', { ago: since(agoOf(x)) });
+      if (x.doing) return doingText(x.doing);
+      if (x.typing) return tr('presence.typing');
+      return x.away ? tr('presence.away') : tr('presence.online');
     }
     const rsvpMark = p => state.rsvp[p] === 'yes' ? ' ✓' : state.rsvp[p] === 'no' ? ' ✗' : '';
     function renderCrew() {
@@ -317,7 +396,7 @@
     function setGoing(on) {
       state.going = on;
       win.classList.toggle('going', on);
-      $('mode').textContent = on ? 'GOING ✓' : 'SMOKE';
+      $('mode').textContent = on ? tr('mode.going') : tr('mode.smoke');
     }
 
     function setMe(name) {
@@ -336,7 +415,7 @@
         ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
         : { cache: 'no-store', headers });
       const data = await r.json().catch(() => ({}));
-      if (r.status === 401) { setMe(''); throw new Error('you are logged out in this browser. login <name> to get back in.'); }
+      if (r.status === 401) { setMe(''); throw new Error(tr('login.session-gone', { cmd: 'login <name>' })); }  // printed escaped
       if (!r.ok) throw new Error(data.error || 'HTTP ' + r.status);
       return data;
     }
@@ -344,12 +423,13 @@
     function timeOf(e) { const d = new Date(e.at * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 
     function printEvent(e) {
-      const who = `<span class="c">${esc(e.who)}</span>`, t = `<span class="d">${timeOf(e)}</span>`;
-      if (e.kind === 'say') print(`${t} ${who}: ${esc(e.value)}`);
-      else if (e.kind === 'rsvp') print(e.value === 'yes' ? `${t} <span class="g">✓</span> ${who} is going` : `${t} <span class="r">✗</span> ${who} said no <span class="d">(shame)</span>`);
+      const who = `<span class="c">${esc(e.who)}</span>`, time = `<span class="d">${timeOf(e)}</span>`;
+      if (e.kind === 'say') print(`${time} ${who}: ${esc(e.value)}`);
+      else if (e.kind === 'rsvp') print(e.value === 'yes' ? `${time} <span class="g">✓</span> ${tr('event.going', { who })}` : `${time} <span class="r">✗</span> ${tr('event.said-no', { who })} <span class="d">${tr('event.shame')}</span>`);
       else if (e.kind === 'poke') {
         const mine = e.value === state.me;
-        print(`${t} 👉 ${who} poked <span class="${mine ? 'o' : 'c'}">${esc(e.value)}</span>${mine ? ` <span class="o">← you. ${nextBreak().label}.</span>` : ''}`);
+        const target = `<span class="${mine ? 'o' : 'c'}">${esc(e.value)}</span>`;
+        print(`${time} 👉 ${tr('event.poked', { who, target })}${mine ? ` <span class="o">${tr('event.poked-you', { time: nextBreak().label })}</span>` : ''}`);
         if (mine && e.who !== state.me) shake();
       }
     }
@@ -366,21 +446,21 @@
     }
     function notifyEvent(e) {
       if (e.who === state.me) return;
-      if (e.kind === 'poke' && e.value === state.me) notify(`👉 ${e.who} poked you`, `${nextBreak().label}?`, 'poke');
+      if (e.kind === 'poke' && e.value === state.me) notify(tr('notify.poked', { who: e.who }), `${nextBreak().label}?`, 'poke');
       else if (e.kind === 'say') notify(`💬 ${e.who}`, e.value, 'chat');
-      else if (e.kind === 'rsvp' && e.value === 'yes') notify(`🚬 ${e.who} is going`, `${nextBreak().label} break`, 'rsvp');
+      else if (e.kind === 'rsvp' && e.value === 'yes') notify(tr('notify.going', { who: e.who }), tr('notify.going-body', { time: nextBreak().label }), 'rsvp');
     }
 
     // while the tab is hidden its title shows how many updates came in and the latest one; opening the tab clears them
     let missed = 0, latest = '';
     function eventText(e) {
       if (e.kind === 'say') return `${e.who}: ${e.value}`;
-      if (e.kind === 'poke') return `${e.who} poked ${e.value === state.me ? 'you' : e.value}`;
-      return `${e.who} ${e.value === 'yes' ? 'is going' : 'said no'}`;
+      if (e.kind === 'poke') return tr('event.poked', { who: e.who, target: e.value === state.me ? tr('common.you') : e.value });
+      return tr(e.value === 'yes' ? 'event.going' : 'event.said-no', { who: e.who });
     }
     function updateTabTitle() {
       if (!document.hidden) missed = 0;
-      document.title = missed ? `(${missed}) ${latest}` : document.hidden ? `smoke break: ${nextBreak().label}?` : TITLE;
+      document.title = missed ? `(${missed}) ${latest}` : document.hidden ? tr('title.hidden', { time: nextBreak().label }) : TITLE;
     }
 
     function applyState(s, quiet = false) {
@@ -420,10 +500,10 @@
     async function sync() {
       try {
         applyState(await api('/api/state' + presenceQuery()));
-        $('net').textContent = '● live';
+        $('net').textContent = tr('net.live');
       } catch {
         // without this, the last snapshot would keep showing everyone as online
-        $('net').textContent = '○ reconnecting';
+        $('net').textContent = tr('net.reconnecting');
         state.presence = {};
         renderCrew();
       }
@@ -457,7 +537,7 @@
       s.onopen = () => {
         if (ws !== s) return;
         wsRetry = 1000; wsFailed = 0; wsWorked = true; stopPolling(); sentPresence = '';
-        $('net').textContent = '● live';
+        $('net').textContent = tr('net.live');
         sendPresence();
       };
       s.onmessage = e => {
@@ -508,38 +588,39 @@
     // asks for a new PIN, twice because it is hidden; returns '' when cancelled
     async function newPin() {
       for (;;) {
-        const pin = (await ask('pick a 4-digit PIN <span class="d">(to log in from other browsers. not your bank one. enter to cancel)</span>', true)).trim();
+        const pin = (await ask(`${tr('pin.pick')} <span class="d">${tr('pin.pick-hint')}</span>`, true)).trim();
         if (!pin) return '';
-        if (!/^[0-9]{4}$/.test(pin)) print('<span class="r">exactly 4 digits.</span>');
-        else if ((await ask('once more', true)).trim() === pin) return pin;
-        else print('<span class="r">those two don\'t match.</span>');
+        if (!/^[0-9]{4}$/.test(pin)) print(`<span class="r">${tr('pin.digits')}</span>`);
+        else if ((await ask(tr('pin.again'), true)).trim() === pin) return pin;
+        else print(`<span class="r">${tr('pin.mismatch')}</span>`);
       }
     }
 
     async function setPin() {
       const pin = await newPin();
-      if (!pin) return ['<span class="d">cancelled. type</span> <span class="c">pin</span> <span class="d">any time to pick one.</span>'];
+      if (!pin) return [span('d', tr('pin.cancelled', { cmd: span('c', 'pin') }))];
       await api('/api/pin', { who: state.me, pin });
       noPin = false;
-      return [`<span class="g">✓ PIN saved.</span> <span class="d">log in anywhere with</span> <span class="c">login ${esc(state.me)}</span>`];
+      return [`<span class="g">${tr('pin.saved')}</span> ${span('d', tr('pin.saved-hint', { cmd: span('c', `login ${esc(state.me)}`) }))}`];
     }
 
     async function askMissingPin() {
       if (!noPin) return;
-      print(`<span class="y">${esc(state.me)} has no PIN yet.</span>`);
+      print(`<span class="y">${tr('pin.missing', { name: esc(state.me) })}</span>`);
       try { (await setPin()).forEach(l => print(l)); }
-      catch (err) { print(`<span class="r">couldn't save the PIN (${esc(err.message)}).</span> try <span class="c">pin</span>.`); }
+      catch (err) { print(`<span class="r">${tr('pin.save-failed', { error: esc(err.message) })}</span> ${tr('pin.save-failed-try', { cmd: span('c', 'pin') })}`); }
     }
 
+    // the server's error -> the string to show (its {cmd} is the link command)
     const LOGIN_ERRORS = {
-      cancelled: 'login cancelled.',
-      'name taken': 'that name is in use in another browser.',
-      'bad code': 'wrong or expired code.',
-      'wrong pin': 'wrong PIN.',
-      'pin locked': 'too many wrong PINs. try again in an hour, or use a code from <span class="c">link</span>.',
-      'pin needed': 'that name has a PIN now. try again.',
-      'pick a pin': 'that name needs a new PIN. try again.',
-      'slow down': 'too many tries. wait a minute.',
+      cancelled: 'login.error-cancelled',
+      'name taken': 'login.error-name-taken',
+      'bad code': 'login.error-bad-code',
+      'wrong pin': 'login.error-wrong-pin',
+      'pin locked': 'login.error-pin-locked',
+      'pin needed': 'login.error-pin-needed',
+      'pick a pin': 'login.error-pick-a-pin',
+      'slow down': 'login.error-slow-down',
     };
 
     // logs in as name, asking for a PIN or a link code when the server wants one; returns whether it worked
@@ -551,18 +632,18 @@
         const pin = await newPin();
         error = pin ? await register({ pin }) : 'cancelled';
       } else if (error === 'pin needed') {
-        const a = (await ask(`PIN for <span class="c">${esc(name)}</span>? <span class="d">(or a code from</span> <span class="c">link</span><span class="d">. enter to cancel. forgot it? type</span> <span class="c">pin</span> <span class="d">in a browser that is logged in)</span>`, true)).trim();
+        const a = (await ask(`${tr('login.pin-for', { name: span('c', esc(name)) })} ${span('d', tr('login.pin-for-hint', { link: span('c', 'link'), pin: span('c', 'pin') }))}`, true)).trim();
         error = a ? await register(a.length > 4 ? { code: a } : { pin: a }) : 'cancelled';
       } else if (error === 'name taken') {
-        const code = (await ask(`<span class="c">${esc(name)}</span> is claimed by another browser and has no PIN yet. type the code from <span class="c">link</span> there <span class="d">(enter to cancel). lost that browser? the name is free again after a day without use.</span>`)).trim();
+        const code = (await ask(`${tr('login.claimed', { name: span('c', esc(name)), link: span('c', 'link') })} ${span('d', tr('login.claimed-hint'))}`)).trim();
         error = code ? await register({ code }) : 'cancelled';
       }
       if (Object.hasOwn(LOGIN_ERRORS, error)) {
         setMe(prev);
-        print(`<span class="r">${LOGIN_ERRORS[error]}</span>`);
+        print(`<span class="r">${tr(LOGIN_ERRORS[error], { cmd: span('c', 'link') })}</span>`);
         return false;
       }
-      if (error) print(`<span class="y">couldn't save you on the server (${esc(error)}). it retries when the page reloads.</span>`);
+      if (error) print(`<span class="y">${tr('login.save-failed', { error: esc(error) })}</span>`);
       await askMissingPin();
       return true;
     }
@@ -570,7 +651,7 @@
     // on page load: renews the session; a stored name this browser no longer holds is dropped
     async function registerOnLoad() {
       if (!['name taken', 'pin needed', 'pick a pin'].includes(await register())) return;
-      print(`<span class="y">you're logged out in this browser. <span class="c">login ${esc(state.me)}</span> to get back in.</span>`);
+      print(span('y', tr('login.logged-out', { cmd: span('c', `login ${esc(state.me)}`) })));
       setMe('');
     }
 
@@ -590,10 +671,10 @@
 
     async function ensureMe() {
       for (let i = 0; i < 3 && !state.me; i++) {
-        const a = (await ask(`who's this? <span class="d">(${state.people.map(esc).join(' / ')} / your name)</span>`)).trim().toLowerCase();
+        const a = (await ask(`${tr('login.who')} <span class="d">(${state.people.map(esc).join(' / ')} / ${tr('login.your-name')})</span>`)).trim().toLowerCase();
         if (!a) return '';
         if (NAME.test(a)) await claim(a);
-        else print('<span class="r">letters, digits, - or _, max 16, starting with a letter.</span>');
+        else print(`<span class="r">${tr('login.name-rule')}</span>`);
       }
       return state.me;
     }
@@ -632,13 +713,13 @@
       const word = v.split(' ')[0];
       const all = registry.filter(c => !c.hidden).flatMap(c => c.names);
       const near = all.map(n => [n, distance(word, n)]).sort((a, b) => a[1] - b[1])[0];
-      return [`zsh: command not found: ${esc(word)}`,
-        near && near[1] <= 2 ? `did you mean <span class="g">${esc(near[0])}</span>?` : 'did you mean <span class="g">yes</span>?'];
+      return [tr('notfound.zsh', { cmd: esc(word) }),
+        tr('notfound.did-you-mean', { cmd: `<span class="g">${esc(near && near[1] <= 2 ? near[0] : 'yes')}</span>` })];
     }
 
     function dispatch(v, raw) {
       currentCmd = '';
-      if (/\b(async|await)\b/.test(v)) return ['<span class="r">error CF0001:</span> async/await is banned in this codebase. blocking review rejection.', '<span class="d">(this page uses it anyway. don\'t tell anyone.)</span>'];
+      if (/\b(async|await)\b/.test(v)) return [`<span class="r">${tr('async.error')}</span> ${tr('async.banned')}`, `<span class="d">${tr('async.anyway')}</span>`];
       const hit = lookup(v);
       if (!hit) return state.people.includes(v) ? profile(v) : notFound(v);  // a crew member's name shows their profile
       currentCmd = hit.c.names[0];
@@ -659,7 +740,7 @@
         const res = await pending;
         if (Array.isArray(res)) res.forEach(l => print(l));
       } catch (err) {
-        print(`<span class="r">segfault (core dumped):</span> ${esc(err.message || err)}`);
+        print(`<span class="r">${tr('run.segfault')}</span> ${esc(err.message || err)}`);
       } finally {
         busy = false; asking = null; lastCmdEnd = Date.now(); cmd.disabled = false; cmd.focus();
       }
@@ -697,7 +778,7 @@
     document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => run(b.dataset.cmd)));
 
     // ---------- window chrome ----------
-    function noExit() { shake(); return [`<span class="o">there is no exit. only ${BREAKS.join(', ')}.</span>`]; }
+    function noExit() { shake(); return [`<span class="o">${tr('exit.none', { times: BREAKS.join(', ') })}</span>`]; }
     $('close').addEventListener('click', () => noExit().forEach(l => print(l)));
     $('maximise').addEventListener('click', () => win.classList.toggle('max'));
     $('minimise').addEventListener('click', () => { win.classList.add('min'); $('dock').hidden = false; $('dock').focus(); });
@@ -705,23 +786,9 @@
     document.addEventListener('visibilitychange', updateTabTitle);
 
     // ---------- core commands ----------
-    const excuses = [
-      'Waiting for the build to finish.',
-      'Investigating a smoke test failure.',
-      'Syncing with the outdoors.',
-      'Debugging in production (the balcony).',
-      'Clearing my cache. And my lungs. Mostly the cache.',
-      'Pair programming with the wind.',
-      "Checking if it's DNS. It's always DNS.",
-      'Cooling down the CPU (mine).',
-      'Rebasing my mood onto develop.',
-      'Load testing the elevator.',
-      'Manually deploying myself to the street.',
-      'Victor said it was a meeting. Dan confirmed.',
-      'Grisha needed a second pair of eyes. Outside.'
-    ];
+    const excuses = L10n.list('excuse');
     let lastExcuse = -1, noCount = 0;
-    const offline = ['<span class="y">offline:</span> run <span class="c">python serve.py</span> so this reaches everyone'];
+    const offline = [`<span class="y">${tr('offline.label')}</span> ${tr('offline.hint', { cmd: '<span class="c">python serve.py</span>' })}`];
 
     async function rsvp(answer) {
       if (state.online) applyState(await api('/api/rsvp', { who: state.me, answer }));
@@ -730,21 +797,21 @@
     }
 
     async function accept() {
-      if (!await ensureMe()) return ['<span class="d">anonymous yes noted. nobody believes it.</span>'];
-      if (state.going) return ['<span class="d">you already said yes. the balcony heard you.</span>'];
+      if (!await ensureMe()) return [`<span class="d">${tr('yes.anonymous')}</span>`];
+      if (state.going) return [`<span class="d">${tr('yes.already')}</span>`];
       const b = nextBreak();
-      await step(`merging PR #${b.label.replace(':', '')} "${state.me} joins the ${b.label} break" `, '✓ merged');
+      await step(tr('yes.merging', { pr: b.label.replace(':', ''), who: state.me, time: b.label }) + ' ', tr('yes.merged'));
       await rsvp('yes');
       boost = 12;
-      return ['  <span class="d">1 approval · 0 comments · CI: lungs passing (barely)</span>',
-        `  <span class="g">${b.now ? "it's happening right now. GO 🏃" : `see you outside at ${b.label}${b.tomorrow ? ' tomorrow' : ''} 😎`}</span>`];
+      return [`  <span class="d">${tr('yes.ci')}</span>`,
+        `  <span class="g">${b.now ? tr('yes.now') : tr(b.tomorrow ? 'yes.see-you-tomorrow' : 'yes.see-you', { time: b.label })}</span>`];
     }
 
     const noSteps = [
-      async () => { await progress('notifying your manager'); return ['<span class="d">just kidding. but we will remember this.</span>']; },
-      async () => { await step('opening ticket VENTURE-NOPE ', '✓ created · priority: Blocker', 'r', 900); return []; },
-      () => ['<span class="r">git blame</span> says this is entirely your fault.'],
-      async () => { print('fine. <span class="y">auto-correcting "no" → "yes"</span>'); await sleep(600); return accept(); }
+      async () => { await progress(tr('no.notifying')); return [`<span class="d">${tr('no.kidding')}</span>`]; },
+      async () => { await step(tr('no.ticket') + ' ', tr('no.ticket-created'), 'r', 900); return []; },
+      () => [tr('no.blame', { cmd: '<span class="r">git blame</span>' })],
+      async () => { print(`${tr('no.fine')} <span class="y">${tr('no.autocorrect')}</span>`); await sleep(600); return accept(); }
     ];
     async function decline() {
       if (await ensureMe() && state.rsvp[state.me] !== 'no') await rsvp('no');
@@ -752,144 +819,152 @@
       return noSteps[noCount++ % noSteps.length]();
     }
 
-    const LIGHTERS = { victor: 'yes, the good one', dan: 'claims to have one' };
+    // a crew member's lighter is profile.lighter.<name> in the strings, when there is one
     function profile(p) {
       const r = rsvpLabel(p);
+      const row = (label, value) => `  ${tr(label).padEnd(10)}${value}`;
       return [
         `<span class="c">${esc(p)}</span>`,
-        `  rsvp      ${r ? `<span class="${state.rsvp[p] === 'yes' ? 'g' : 'r'}">${r}</span>` : '<span class="y">? thinking about it</span>'}`,
-        `  status    ${state.online ? esc(presenceText(p)) : '<span class="d">unknown (offline)</span>'}`,
-        `  lighter   ${Object.hasOwn(LIGHTERS, p) ? LIGHTERS[p] : 'unknown. bring a spare.'}`,
-        `  excuse    "${pick(excuses)}"`,
-        `  <span class="d">try: poke ${esc(p)}</span>`
+        row('profile.rsvp', r ? `<span class="${state.rsvp[p] === 'yes' ? 'g' : 'r'}">${r}</span>` : `<span class="y">${tr('profile.thinking')}</span>`),
+        row('profile.status', state.online ? esc(presenceText(p)) : `<span class="d">${tr('profile.offline')}</span>`),
+        row('profile.lighter', L10n.has('profile.lighter.' + p) ? tr('profile.lighter.' + p) : tr('profile.lighter-unknown')),
+        row('profile.excuse', `"${pick(excuses)}"`),
+        `  <span class="d">${tr('common.try', { cmd: `poke ${esc(p)}` })}</span>`
       ];
     }
 
-    const G = 'smoke break';
+    const G = 'smoke-break';
     add('help', () => {
       const lines = [];
       for (const g of groups) {
         const list = registry.filter(c => c.group === g && c.help && !c.hidden);
         if (!list.length) continue;
-        lines.push('', `<span class="m">── ${esc(g)} ──</span>`);
+        lines.push('', `<span class="m">── ${esc(L10n.has('group.' + g) ? tr('group.' + g) : g)} ──</span>`);
         list.forEach(c => lines.push(`<span class="c">${esc((c.usage || c.names[0]).padEnd(24))}</span>${esc(c.help)}`));
       }
-      lines.push('', `<span class="d">type a crew member's name (${state.people.map(esc).join(', ')}) for their profile.</span>`);
-      lines.push('<span class="d">↑/↓ history · tab completes · plus hidden ones: try what you would try in a real terminal.</span>');
+      lines.push('', `<span class="d">${tr('help-page.crew', { names: state.people.map(esc).join(', ') })}</span>`);
+      lines.push(`<span class="d">${tr('help-page.keys')}</span>`);
       return lines;
-    }, { group: G, help: 'this list' });
-    add(['yes', 'y', 'accept', 'ok'], accept, { group: G, help: 'RSVP yes to the next break' });
-    add(['no', 'n', 'nah'], decline, { group: G, help: 'regret' });
+    }, { group: G, help: tr('help.help') });
+    add(['yes', 'y', 'accept', 'ok'], accept, { group: G, help: tr('help.yes') });
+    add(['no', 'n', 'nah'], decline, { group: G, help: tr('help.no') });
     add('login', async args => {
-      if (!NAME.test(args)) return ['usage: <span class="c">login &lt;name&gt;</span> <span class="d">(letters, digits, - or _, max 16)</span>'];
+      if (!NAME.test(args)) return [`${tr('common.usage')} <span class="c">login &lt;name&gt;</span> <span class="d">${tr('login.name-rule-short')}</span>`];
       if (!await claim(args)) return [];
-      return [`hi <span class="c">${esc(args)}</span> 👋 <span class="d">this browser stays logged in.</span>`];
-    }, { group: G, prefix: true, usage: 'login <name>', help: 'tell the terminal who you are' });
+      return [`${tr('login.hi', { name: `<span class="c">${esc(args)}</span>` })} <span class="d">${tr('login.stays')}</span>`];
+    }, { group: G, prefix: true, usage: 'login <name>', help: tr('help.login') });
     add('logout', async () => {
       if (state.online) await api('/api/logout', {});
       setMe('');
       reconnectSocket();
-      return ['logged out, in your other browsers too. you are a mysterious guest now.'];
+      return [tr('logout.done')];
     }, { group: G, hidden: true });
+    const loginFirst = () => [tr('login.first', { cmd: '<span class="c">login &lt;name&gt;</span>' })];
     add('pin', async () => {
       if (!state.online) return offline;
-      if (!state.me) return ['login first: <span class="c">login &lt;name&gt;</span>'];
+      if (!state.me) return loginFirst();
       return setPin();
-    }, { group: G, prefix: true, help: 'set or change your 4-digit PIN' });
+    }, { group: G, prefix: true, help: tr('help.pin') });
     add('link', async () => {
       if (!state.online) return offline;
-      if (!state.me) return ['login first: <span class="c">login &lt;name&gt;</span>'];
+      if (!state.me) return loginFirst();
       const r = await api('/api/link', { who: state.me });
-      return [`code: <span class="g">${esc(r.code)}</span> <span class="d">(valid ${Math.round(r.expires_in / 60)} min, one use)</span>`,
-        `on the other device: <span class="c">login ${esc(state.me)}</span>, then type the code.`];
-    }, { group: G, help: 'a code to log in as you on another device' });
+      return [`${tr('link.code', { code: `<span class="g">${esc(r.code)}</span>` })} <span class="d">${tr('link.valid', { min: Math.round(r.expires_in / 60) })}</span>`,
+        tr('link.other-device', { cmd: `<span class="c">login ${esc(state.me)}</span>` })];
+    }, { group: G, help: tr('help.link') });
     add('notify', async args => {
-      if (!canNotify) return ['<span class="y">this browser has no notifications. very focused of it.</span>'];
-      if (args === 'off') { try { localStorage.setItem('sb-notify', '0'); } catch { } return ['notifications off. you will miss things.']; }
-      if (args && args !== 'on') return ['usage: <span class="c">notify [on|off]</span>'];
+      if (!canNotify) return [`<span class="y">${tr('notify.unsupported')}</span>`];
+      if (args === 'off') { try { localStorage.setItem('sb-notify', '0'); } catch { } return [tr('notify.off')]; }
+      if (args && args !== 'on') return [`${tr('common.usage')} <span class="c">notify [on|off]</span>`];
       const p = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
-      if (p !== 'granted') return ['<span class="r">the browser said no.</span> allow notifications for this site (the icon left of the address), then try again.'];
+      if (p !== 'granted') return [`<span class="r">${tr('notify.denied')}</span> ${tr('notify.denied-hint')}`];
       try { localStorage.setItem('sb-notify', '1'); } catch { }
-      return ['<span class="g">✓ notifications on</span>', '<span class="d">pokes, chat and break time while this tab is in the background. keep the tab open.</span>'];
-    }, { group: G, prefix: true, usage: 'notify [on|off]', help: 'browser notifications for pokes, chat and breaks' });
+      return [`<span class="g">${tr('notify.on')}</span>`, `<span class="d">${tr('notify.on-hint')}</span>`];
+    }, { group: G, prefix: true, usage: 'notify [on|off]', help: tr('help.notify') });
     add('say', async (args, ctx) => {
-      if (!ctx.rawArgs) return ['usage: <span class="c">say &lt;message&gt;</span>'];
+      if (!ctx.rawArgs) return [`${tr('common.usage')} <span class="c">say &lt;message&gt;</span>`];
       if (!state.online) return offline;
       if (!await ensureMe()) return [];
       applyState(await api('/api/say', { who: state.me, text: ctx.rawArgs }));
-    }, { group: G, prefix: true, usage: 'say <message>', help: 'message everyone who has this page open' });
+    }, { group: G, prefix: true, usage: 'say <message>', help: tr('help.say') });
     add('chat', () => {
       const said = state.events.filter(e => e.kind === 'say').slice(-10);
       if (!state.online) return offline;
-      if (!said.length) return [`<span class="d">silence. be the first: say ${nextBreak().label}?</span>`];
+      if (!said.length) return [`<span class="d">${tr('chat.silence', { cmd: `say ${nextBreak().label}?` })}</span>`];
       said.forEach(printEvent);
-    }, { group: G, help: 'last 10 messages' });
+    }, { group: G, help: tr('help.chat') });
     add('poke', async args => {
-      if (!NAME.test(args)) return ['usage: <span class="c">poke &lt;name&gt;</span> e.g. poke dan'];
-      if (!state.online) return [`you poke the air in ${esc(args)}'s general direction. ${offline[0]}`];
+      if (!NAME.test(args)) return [`${tr('common.usage')} <span class="c">poke &lt;name&gt;</span> ${tr('poke.example', { cmd: 'poke dan' })}`];
+      if (!state.online) return [`${tr('poke.air', { name: esc(args) })} ${offline[0]}`];
       if (!await ensureMe()) return [];
       applyState(await api('/api/poke', { who: state.me, to: args }));
-    }, { group: G, prefix: true, usage: 'poke <name>', help: "poke someone: their window shakes" });
+    }, { group: G, prefix: true, usage: 'poke <name>', help: tr('help.poke') });
     add('summon', async () => {
       // ponytail: one step and one poke per crew member; fine for an office crew, slow past ~10 people
       const crew = state.people;
-      for (const p of crew) await step(`summoning ${esc(p)} `, rsvpLabel(p) || '📡 signal sent', state.rsvp[p] === 'no' ? 'r' : 'g', 800);
+      for (const p of crew) await step(tr('summon.step', { name: esc(p) }) + ' ', rsvpLabel(p) || tr('summon.sent'), state.rsvp[p] === 'no' ? 'r' : 'g', 800);
       boost = 8;
       if (state.online && await ensureMe())
         for (const p of crew) if (p !== state.me) applyState(await api('/api/poke', { who: state.me, to: p }));
-      return ['<span class="d">the summoning circle is complete.</span>'];
-    }, { group: G, help: 'summon the whole crew (pokes them)' });
+      return [`<span class="d">${tr('summon.done')}</span>`];
+    }, { group: G, help: tr('help.summon') });
     add(['status', 'who'], () => {
       const names = [...new Set([...state.people, ...Object.keys(state.rsvp), ...Object.keys(state.presence)])];
       return names.map(p => {
-        const answer = state.rsvp[p] === 'yes' ? '<span class="g">✓ going    </span>' : state.rsvp[p] === 'no' ? '<span class="r">✗ said no  </span>' : '<span class="y">? undecided</span>';
+        const answer = state.rsvp[p] === 'yes' ? `<span class="g">${tr('status.going').padEnd(11)}</span>`
+          : state.rsvp[p] === 'no' ? `<span class="r">${tr('status.said-no').padEnd(11)}</span>`
+          : `<span class="y">${tr('status.undecided').padEnd(11)}</span>`;
         const seen = state.online ? ` <span class="c">${esc(presenceText(p))}</span>` : '';
-        return `${esc(p.padEnd(10))}${answer}${seen}${p === state.me ? ' <span class="d">(you)</span>' : ''}`;
-      }).concat(state.online ? [] : ['<span class="d">(local only, nobody else sees this)</span>']);
-    }, { group: G, help: 'who is going, and what everyone is up to right now' });
+        return `${esc(p.padEnd(10))}${answer}${seen}${p === state.me ? ` <span class="d">${tr('common.you-paren')}</span>` : ''}`;
+      }).concat(state.online ? [] : [`<span class="d">${tr('status.local')}</span>`]);
+    }, { group: G, help: tr('help.status') });
     add('excuse', () => {
       let i;
-      do { i = Math.random() * excuses.length | 0; } while (i === lastExcuse);
+      do { i = Math.random() * excuses.length | 0; } while (i === lastExcuse && excuses.length > 1);
       lastExcuse = i;
       return [`📝 <span class="y">"${excuses[i]}"</span>`];
-    }, { group: G, help: 'an excuse for your PM' });
-    add(['time', 'date'], () => [countdown()], { group: G, help: 'how long until the next break' });
+    }, { group: G, help: tr('help.excuse') });
+    add(['time', 'date'], () => [countdown()], { group: G, help: tr('help.time') });
     add(['schedule', 'breaks'], () => {
       const now = new Date(), next = nextBreak(now);
       const going = Object.keys(state.rsvp).filter(p => state.rsvp[p] === 'yes');
       return BREAKS.map(label => {
         const start = slotStart(label, now), end = new Date(start.getTime() + BREAK_MIN * 60000);
-        const status = now >= end ? '<span class="d">✓ done</span>'
-          : now >= start ? '<span class="g">▶ now. go.</span>'
-          : label === next.label ? `<span class="y">⏳ next · ${countdown(next).split(' → ')[0]}</span>`
-          : '<span class="d">later</span>';
+        const status = now >= end ? `<span class="d">${tr('schedule.done')}</span>`
+          : now >= start ? `<span class="g">${tr('schedule.now')}</span>`
+          : label === next.label ? `<span class="y">${tr('schedule.next', { in: countdown(next).split(' → ')[0] })}</span>`
+          : `<span class="d">${tr('schedule.later')}</span>`;
         return `🚬 <span class="c">${label}</span>   ${status}`;
-      }).concat(['', `going to ${next.label}${next.tomorrow ? ' tomorrow' : ''}: ${going.length ? going.map(esc).join(', ') : '<span class="d">nobody yet. type yes.</span>'}`]);
-    }, { group: G, help: "today's breaks and who is going to the next one" });
-    add('cough', () => { boost = 10; return ['*cough* *cough* 🫁']; }, { group: G, help: 'you know what it does' });
-    add(['clear', 'cls'], () => { out.innerHTML = ''; }, { group: G, help: 'clean slate' });
+      }).concat(['', tr(next.tomorrow ? 'schedule.going-tomorrow' : 'schedule.going', {
+        time: next.label,
+        names: going.length ? going.map(esc).join(', ') : `<span class="d">${tr('schedule.nobody')}</span>`
+      })]);
+    }, { group: G, help: tr('help.schedule') });
+    add('cough', () => { boost = 10; return [tr('cough.text')]; }, { group: G, help: tr('help.cough') });
+    add(['clear', 'cls'], () => { out.innerHTML = ''; }, { group: G, help: tr('help.clear') });
 
     const H = 'hidden';
     add('sudo', async () => {
-      const line = print(`[sudo] password for ${esc(state.me || 'guest')}: `);
+      const user = esc(state.me || tr('common.guest'));
+      const line = print(tr('sudo.password', { user }) + ' ');
       for (let i = 0; i < 8; i++) { line.append('*'); await sleep(90); }
-      return [`${esc(state.me || 'guest')} is not in the sudoers file. <span class="r">this incident will be reported to the balcony.</span>`];
+      return [`${tr('sudo.not-in-sudoers', { user })} <span class="r">${tr('sudo.reported')}</span>`];
     }, { group: H, hidden: true, prefix: true });
-    add('git', args => /push.*(-f|--force)/.test(args) ? ['<span class="r">✗ blocked by hook:</span> force-push is not allowed. neither is skipping 11:00.']
-      : args === 'status' ? ['On branch smoke-break', "Your lungs are 3 commits behind 'origin/healthy'.", '', 'nothing to commit, working tree clean <span class="d">(unlike the ashtray)</span>']
-      : args.startsWith('blame') ? ['every single line: <span class="y">you</span>, 11:00']
-      : [`git: '${esc(args)}' is not a git command. try going outside.`], { group: H, hidden: true, prefix: true });
-    add('rm', () => ["rm: cannot remove '/balcony': it's load-bearing"], { group: H, hidden: true, prefix: true });
+    add('git', args => /push.*(-f|--force)/.test(args) ? [`<span class="r">${tr('git.blocked')}</span> ${tr('git.force-push')}`]
+      : args === 'status' ? [tr('git.status-branch'), tr('git.status-behind'), '', `${tr('git.status-clean')} <span class="d">${tr('git.status-ashtray')}</span>`]
+      : args.startsWith('blame') ? [tr('git.blame', { who: `<span class="y">${tr('common.you')}</span>` })]
+      : [tr('git.unknown', { cmd: esc(args) })], { group: H, hidden: true, prefix: true });
+    add('rm', () => [tr('rm.text')], { group: H, hidden: true, prefix: true });
     add('cat', args => args === 'excuses.txt' ? excuses.map((e, i) => `<span class="d">${String(i + 1).padStart(2)}</span>  ${e}`)
-      : [`cat: ${esc(args)}: no such file. try <span class="c">cat excuses.txt</span>`], { group: H, hidden: true, prefix: true });
-    add('cd', () => ['cd: permission denied. the only directory that matters is outside.'], { group: H, hidden: true, prefix: true });
+      : [tr('cat.missing', { file: esc(args), cmd: '<span class="c">cat excuses.txt</span>' })], { group: H, hidden: true, prefix: true });
+    add('cd', () => [tr('cd.text')], { group: H, hidden: true, prefix: true });
     add('echo', (args, ctx) => [esc(ctx.rawArgs)], { group: H, hidden: true, prefix: true });
     add(['exit', 'quit'], noExit, { group: H, hidden: true });
-    add('coffee', () => ['<span class="r">418</span> I\'m a teapot. go outside instead.'], { group: H, hidden: true });
-    add(['hello', 'hi', 'zdarova', 'salut'], () => ['zdarova 👋 now type <span class="g">yes</span>'], { group: H, hidden: true });
+    add('coffee', () => [`<span class="r">418</span> ${tr('coffee.teapot')}`], { group: H, hidden: true });
+    add(['hello', 'hi', 'zdarova', 'salut'], () => [tr('hello.text', { cmd: '<span class="g">yes</span>' })], { group: H, hidden: true });
     add('ls', () => ['<span class="b">cigs/</span>  lighter  excuses.txt  <span class="b">.secret_stash/</span>'], { group: H, hidden: true });
-    add('pwd', () => ['/home/smoke-break <span class="d">(spiritually: /balcony)</span>'], { group: H, hidden: true });
-    add('whoami', () => [state.me ? esc(state.me) : 'guest. type <span class="c">login &lt;name&gt;</span>'], { group: H, hidden: true });
+    add('pwd', () => [`/home/smoke-break <span class="d">${tr('pwd.spiritually')}</span>`], { group: H, hidden: true });
+    add('whoami', () => [state.me ? esc(state.me) : tr('whoami.guest', { cmd: '<span class="c">login &lt;name&gt;</span>' })], { group: H, hidden: true });
 
     // ---------- session: the screen, the typed commands and the last event seen survive a reload ----------
     const MAX_LINES = 500, MAX_HIST = 200;
@@ -923,11 +998,16 @@
         applyState(s, quiet);
         state.online = true;
         renderCrew();
-        $('net').textContent = '● live';
+        $('net').textContent = tr('net.live');
         openSocket();
       } catch (err) {
-        return err.message === 'bad key' ? '⚠ the link needs its #k= key · local only' : '⚠ offline · local only';
+        return err.message === 'bad key' ? tr('boot.bad-key') : tr('boot.offline');
       }
+    }
+
+    // the strings file itself failed, so this one line cannot come from it
+    function warnStrings() {
+      if (L10n.error) print(span('r', `⚠ i18n/strings.csv did not load (${esc(L10n.error)}): showing string keys instead of text`));
     }
 
     async function boot() {
@@ -941,6 +1021,7 @@
         if (problem) print(span('y', problem));
         await registerOnLoad();
         await askMissingPin();
+        warnStrings();
         ready = true; cmd.disabled = false; cmd.focus();
         return;
       }
@@ -949,27 +1030,28 @@
       await typeInto(first.appendChild(document.createElement('span')), `./smoke-break --at ${BREAKS.join(',')} --summon crew`);
       await sleep(300);
       hero();
-      await step('checking calendar ', '✓ free (probably)');
-      await step('locating lighter ', '✓ jacket, left pocket');
+      await step(tr('boot.calendar') + ' ', tr('boot.calendar-ok'));
+      await step(tr('boot.lighter') + ' ', tr('boot.lighter-ok'));
       const problem = await connect(true);
       await registerOnLoad();
-      await step('connecting to balcony server ', problem || '✓ live · shared with everyone', state.online ? 'g' : 'y', 600);
+      await step(tr('boot.server') + ' ', problem || tr('boot.server-ok'), state.online ? 'g' : 'y', 600);
       for (const p of state.people) {  // ponytail: one step per crew member, like summon
         const seen = state.online ? presenceText(p) : '';
-        const here = state.presence[p] && !seen.startsWith('seen') && seen !== 'not seen yet';
-        const result = rsvpLabel(p) || (here ? `✓ ${seen}` : seen ? `⚠ ${seen}, retrying (2/∞)` : '⚠ no reply, retrying (2/∞)');
-        await step(`pinging ${esc(p)} `, result, state.rsvp[p] === 'no' ? 'r' : state.rsvp[p] === 'yes' || here ? 'g' : 'y', 600);
+        const here = state.online && isHere(state.presence[p]);
+        const result = rsvpLabel(p) || (here ? `✓ ${seen}` : seen ? tr('boot.ping-retry', { status: seen }) : tr('boot.ping-no-reply'));
+        await step(tr('boot.ping', { name: esc(p) }) + ' ', result, state.rsvp[p] === 'no' ? 'r' : state.rsvp[p] === 'yes' || here ? 'g' : 'y', 600);
       }
       const b = nextBreak();
-      await step('deploying to balcony ', b.now ? '▶ NOW' : `⏳ next: ${b.label}${b.tomorrow ? ' tomorrow' : ''}`, 'o', 800);
+      await step(tr('boot.deploy') + ' ', b.now ? tr('boot.deploy-now') : tr(b.tomorrow ? 'boot.deploy-next-tomorrow' : 'boot.deploy-next', { time: b.label }), 'o', 800);
       const said = state.events.filter(e => e.kind === 'say').slice(-3);
-      if (said.length) { print(); print('<span class="d">── recent chat ──</span>'); said.forEach(printEvent); }
+      if (said.length) { print(); print(`<span class="d">── ${tr('boot.recent-chat')} ──</span>`); said.forEach(printEvent); }
       print();
-      print('<span class="m">?</span> Will you attend? Type <span class="g">yes</span> or <span class="r">no</span>. Everything else: <span class="c">help</span>');
-      const logins = state.people.map(p => span('c', `login ${esc(p)}`)).join(span('d', ' / '));
-      if (!state.me) print(`${span('d', 'psst: ')}${logins}${span('d', ' so people know who you are.')}`);
-      if (canNotify && Notification.permission === 'default') print(`${span('d', 'psst: ')}${span('c', 'notify')}${span('d', ' to get pinged when someone pokes you.')}`);
+      print(`<span class="m">?</span> ${tr('boot.attend', { yes: '<span class="g">yes</span>', no: '<span class="r">no</span>', help: '<span class="c">help</span>' })}`);
+      const logins = state.people.map(p => span('c', `login ${esc(p)}`)).join(' / ');
+      if (!state.me) print(span('d', tr('boot.psst', { logins })));
+      if (canNotify && Notification.permission === 'default') print(span('d', tr('boot.psst-notify', { cmd: span('c', 'notify') })));
       await askMissingPin();
+      warnStrings();
       ready = true; cmd.disabled = false; cmd.focus();
     }
 
@@ -980,13 +1062,24 @@
       get breaks() { return BREAKS; },
       state, history: hist, reduce, win, cmd, boot
     };
+  };
+
+  const loadScript = src => new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('cannot load ' + src));
+    document.body.append(s);
+  });
+
+  // strings first: the page and the command packs read them while they register their commands
+  (async () => {
+    await L10n.load('i18n/strings.csv');
+    startApp();
+    for (const src of ['cmds/games.js', 'cmds/devops.js', 'cmds/fx.js', 'cmds/weather.js', 'cmds/news.js'])
+      await loadScript(src).catch(err => console.error('smoke-break:', err.message));  // a missing pack leaves the others working
+    SB.boot();
   })();
   </script>
-  <script src="cmds/games.js"></script>
-  <script src="cmds/devops.js"></script>
-  <script src="cmds/fx.js"></script>
-  <script src="cmds/weather.js"></script>
-  <script src="cmds/news.js"></script>
-  <script>SB.boot();</script>
 </body>
 </html>

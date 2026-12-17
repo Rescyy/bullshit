@@ -19,7 +19,7 @@ from urllib.parse import parse_qsl
 
 ROOT = Path(__file__).resolve().parent
 NAME = re.compile(r'^[a-z][a-z0-9_-]{0,15}$')
-STATIC = re.compile(r'/(index\.html)?|/cmds/[a-z0-9_-]+\.js')  # only the page's own files, never smoke.db or this script
+STATIC = re.compile(r'/(index\.html)?|/cmds/[a-z0-9_-]+\.js|/i18n/[a-z0-9_-]+\.csv')  # only the page's own files, never smoke.db or the scripts
 MAX_BODY, MAX_TEXT = 2048, 200
 COLS = ('id', 'who', 'kind', 'value', 'at')
 BREAKS = ['11:00', '13:00', '16:00', '18:00']  # the page takes this list and BREAK_MINUTES from /api/state

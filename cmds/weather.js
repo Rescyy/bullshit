@@ -3,6 +3,7 @@
 (() => {
   'use strict';
   const SB = window.SB;
+  const tr = L10n.tr;
   const { span, esc } = SB;
 
   const LAT = 47.04, LON = 28.83, TZ = 'Europe/Chisinau', PLACE = 'Chișinău';  // the office, rounded to ~1 km: plenty for weather
@@ -22,7 +23,7 @@
     inflight ??= fetch(API)
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(d => {
-        if (!d.hourly || !d.current) throw new Error('no forecast in the answer');
+        if (!d.hourly || !d.current) throw new Error(tr('weather.no-forecast'));
         d.fetchedAt = Date.now();
         data = d;
         try { localStorage.setItem(STORE, JSON.stringify(d)); } catch { }
@@ -62,17 +63,11 @@
   }
 
   // ---------- reading the sky ----------
-  function sky(code) {  // WMO weather codes
-    if (code === 0) return ['☀️', 'clear'];
-    if (code <= 2) return ['🌤', 'mostly clear'];
-    if (code === 3) return ['☁️', 'overcast'];
-    if (code <= 48) return ['🌫', 'fog'];
-    if (code <= 57) return ['🌦', 'drizzle'];
-    if (code <= 67) return ['🌧', 'rain'];
-    if (code <= 77) return ['🌨', 'snow'];
-    if (code <= 82) return ['🌦', 'showers'];
-    if (code <= 86) return ['🌨', 'snow showers'];
-    return ['⛈', 'thunderstorm'];
+  function sky(code) {  // WMO weather codes -> icon and weather.sky-<kind>
+    const [icon, kind] = code === 0 ? ['☀️', 'clear'] : code <= 2 ? ['🌤', 'mostly-clear'] : code === 3 ? ['☁️', 'overcast']
+      : code <= 48 ? ['🌫', 'fog'] : code <= 57 ? ['🌦', 'drizzle'] : code <= 67 ? ['🌧', 'rain'] : code <= 77 ? ['🌨', 'snow']
+      : code <= 82 ? ['🌦', 'showers'] : code <= 86 ? ['🌨', 'snow-showers'] : ['⛈', 'thunderstorm'];
+    return [icon, tr('weather.sky-' + kind)];
   }
   const isSnow = code => (code >= 71 && code <= 77) || code === 85 || code === 86;
   const ARROWS = ['↓', '↙', '←', '↖', '↑', '↗', '→', '↘'];  // where the wind blows to; Open-Meteo gives where it comes from
@@ -83,72 +78,70 @@
   const lighter = w => Math.max(0, Math.min(10, Math.round(w.gust / 6 + (w.rain > 0.2 ? 2 : 0) + (w.rainP >= 70 ? 1 : 0))));
   const bar = n => span(n >= 7 ? 'r' : n >= 4 ? 'y' : 'g', '▮'.repeat(n)) + span('d', '▯'.repeat(10 - n));
 
-  function jacket(feels) {
-    if (feels >= 22) return 't-shirt';
-    if (feels >= 14) return 'hoodie';
-    if (feels >= 6) return 'jacket';
-    if (feels >= -3) return 'real jacket + hat';
-    if (feels >= -12) return 'everything you own';
-    return 'ski suit. or just stay in';
+  function jacket(feels) {  // weather.wear-<what>
+    return tr('weather.wear-' + (feels >= 22 ? 't-shirt' : feels >= 14 ? 'hoodie' : feels >= 6 ? 'jacket' : feels >= -3 ? 'jacket-hat' : feels >= -12 ? 'everything' : 'ski-suit'));
   }
 
   function verdict(w) {
-    if (w.code >= 95) return span('r', 'thunder. the stairwell is a balcony too.');
-    if (isSnow(w.code)) return span('c', 'snow: frozen fingers, very authentic.');
-    if (w.rain > 0.5 || w.rainP >= 70) return span('b', 'umbrella, or the covered corner.');
-    if (w.gust >= 45) return span('y', 'hold onto your cigarette. and your hair.');
-    if (w.feels <= -10) return span('c', 'speedrun it.');
-    if (w.feels >= 30) return span('o', 'find shade. hydrate (coffee counts, apparently).');
-    if (w.gust < 15 && w.rainP < 20 && w.feels >= 12 && w.feels <= 28) return span('g', 'perfect balcony weather ✨');
-    return span('d', 'fine. go.');
+    if (w.code >= 95) return span('r', tr('weather.verdict-thunder'));
+    if (isSnow(w.code)) return span('c', tr('weather.verdict-snow'));
+    if (w.rain > 0.5 || w.rainP >= 70) return span('b', tr('weather.verdict-rain'));
+    if (w.gust >= 45) return span('y', tr('weather.verdict-wind'));
+    if (w.feels <= -10) return span('c', tr('weather.verdict-freezing'));
+    if (w.feels >= 30) return span('o', tr('weather.verdict-hot'));
+    if (w.gust < 15 && w.rainP < 20 && w.feels >= 12 && w.feels <= 28) return span('g', tr('weather.verdict-perfect'));
+    return span('d', tr('weather.verdict-fine'));
   }
 
   // 0–10, used to star the best of the coming breaks
   const score = w => Math.max(0, 10 - w.rainP / 15 - Math.max(0, w.gust - 15) / 6 - Math.abs(w.feels - 20) / 4);
 
-  const ago = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'just now' : `${m}m ago`; };
+  const ago = ms => { const m = Math.round(ms / 60000); return m < 1 ? tr('time.just-now') : tr('time.minutes-ago', { n: m }); };
+  const wind = (speed, dir) => tr('weather.wind', { speed: Math.round(speed), dir: arrow(dir) });
+  const gusts = speed => span('d', tr('weather.gusts', { speed: Math.round(speed) }));
+  const feels = t => span('d', tr('weather.feels', { temp: deg(t) }));
 
   // ---------- output ----------
   function render(d) {
     const c = d.current, [icon, label] = sky(c.weather_code);
     const lines = [
-      `${span('m', '── balcony forecast ──')} ${span('d', `${PLACE} · updated ${ago(Date.now() - d.fetchedAt)} · open-meteo.com`)}`,
-      `${span('c', 'now  ')} ${icon} ${esc(label)} · ${span('o', deg(c.temperature_2m))} ${span('d', `feels ${deg(c.apparent_temperature)}`)} · wind ${Math.round(c.wind_speed_10m)} km/h ${arrow(c.wind_direction_10m)} ${span('d', `gusts ${Math.round(c.wind_gusts_10m)}`)}`,
+      `${span('m', `── ${tr('weather.title')} ──`)} ${span('d', `${PLACE} · ${tr('weather.updated', { ago: ago(Date.now() - d.fetchedAt) })} · open-meteo.com`)}`,
+      `${span('c', esc(tr('weather.now').padEnd(5)))} ${icon} ${esc(label)} · ${span('o', deg(c.temperature_2m))} ${feels(c.apparent_temperature)} · ${wind(c.wind_speed_10m, c.wind_direction_10m)} ${gusts(c.wind_gusts_10m)}`,
       '',
     ];
     const rows = comingBreaks().map(b => ({ b, w: at(d, b.start) })).filter(r => r.w);
-    if (!rows.length) return lines.concat(span('y', 'no forecast for the coming breaks yet. try weather refresh.'));
+    if (!rows.length) return lines.concat(span('y', tr('weather.none', { cmd: 'weather refresh' })));
     const best = rows.reduce((a, r) => score(r.w) > score(a.w) ? r : a);
     for (const { b, w } of rows) {
       const [i, l] = sky(w.code), n = lighter(w);
-      const when = `${b.label}${isTomorrow(b) ? ' tmrw' : ''}${b.now ? ' NOW' : ''}`.padEnd(11);
+      const when = `${b.label}${isTomorrow(b) ? ' ' + tr('weather.tmrw') : ''}${b.now ? ' ' + tr('weather.when-now') : ''}`.padEnd(11);
       lines.push(
-        `${span(b.now ? 'g' : 'c', esc(when))}${best.b === b ? ' ⭐' : '   '} ${i} ${esc(l)} · ${span('o', deg(w.temp))} ${span('d', `feels ${deg(w.feels)}`)} · rain ${span(w.rainP >= 50 ? 'b' : 'd', w.rainP + '%')}`,
-        `${' '.repeat(14)}wind ${Math.round(w.wind)} km/h ${arrow(w.dir)} ${span('d', `gusts ${Math.round(w.gust)}`)} · lighter ${bar(n)} ${span('d', n + '/10')} · ${esc(jacket(w.feels))}`,
+        `${span(b.now ? 'g' : 'c', esc(when))}${best.b === b ? ' ⭐' : '   '} ${i} ${esc(l)} · ${span('o', deg(w.temp))} ${feels(w.feels)} · ${tr('weather.rain', { chance: span(w.rainP >= 50 ? 'b' : 'd', w.rainP + '%') })}`,
+        `${' '.repeat(14)}${wind(w.wind, w.dir)} ${gusts(w.gust)} · ${tr('weather.lighter')} ${bar(n)} ${span('d', n + '/10')} · ${esc(jacket(w.feels))}`,
         `${' '.repeat(14)}→ ${verdict(w)}`,
       );
     }
-    if (rows.length > 1) lines.push('', span('d', `⭐ best of these: ${best.b.label}${isTomorrow(best.b) ? ' tomorrow' : ''}`));
+    if (rows.length > 1) lines.push('', span('d', tr(isTomorrow(best.b) ? 'weather.best-tomorrow' : 'weather.best', { time: best.b.label })));
     return lines;
   }
 
   SB.add(['weather', 'forecast', 'meteo'], async args => {
-    if (args && args !== 'refresh') return [`usage: ${span('c', 'weather')} ${span('d', '[refresh]')}`];
+    if (args && args !== 'refresh') return [`${tr('common.usage')} ${span('c', 'weather')} ${span('d', '[refresh]')}`];
     let d;
     try {
-      d = await (data && args !== 'refresh' ? load() : SB.step('checking the sky over the balcony ', '✓').then(() => load(args === 'refresh')));
+      d = await (data && args !== 'refresh' ? load() : SB.step(tr('weather.checking') + ' ', '✓').then(() => load(args === 'refresh')));
     } catch (err) {
-      if (!data) return [span('r', `the sky is unreachable (${esc(err.message)}). look out of the window, old school.`)];
+      if (!data) return [span('r', tr('weather.unreachable', { error: esc(err.message) }))];
       d = data;  // an old forecast beats none
     }
     return render(d);
-  }, { group: 'smoke break', prefix: true, usage: 'weather [refresh]', help: 'balcony forecast for the coming breaks' });
+  }, { group: 'smoke-break', prefix: true, usage: 'weather [refresh]', help: tr('help.weather') });
 
   // one line for the break notification; only from what is already loaded, never waits
   SB.weatherFor = date => {
     const w = data && at(data, date);
     if (!w) return '';
-    return `${sky(w.code)[1]}, ${deg(w.temp)} (feels ${deg(w.feels)}), wind ${Math.round(w.wind)} km/h · ${jacket(w.feels)}`;
+    return tr('weather.notify', { sky: sky(w.code)[1], temp: deg(w.temp), feels: deg(w.feels), wind: Math.round(w.wind), wear: jacket(w.feels) });
   };
 
   // keep a fresh forecast around for the notification; Open-Meteo's free tier is 10k calls a day, this is ~3 an hour

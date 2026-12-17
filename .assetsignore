@@ -2,3 +2,5 @@
 !index.html
 !cmds/
 !cmds/*.js
+!i18n/
+!i18n/*.csv

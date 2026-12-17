@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const SB = window.SB;
+  const tr = L10n.tr;
 
   const d = document, root = d.documentElement;
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -118,8 +119,8 @@
     // light theme: every colour below keeps >= 4.5:1 against the near-white window
     paper: { bg: '#e9e4d8', win: 'rgba(252,249,242,.92)', fg: '#24283b', dim: '#5a5f73', green: '#2a6e2d', yellow: '#7a5600', red: '#b3261e', blue: '#1d5fbf', mag: '#8e3fae', cyan: '#00707a', orange: '#a8470a' }
   };
-  const VIBES = { tokyo: 'night (default)', dracula: 'vampire chic', matrix: 'all green, no spoon', sunset: 'golden hour on the balcony', paper: 'light mode, for the brave' };
   const NAMES = Object.keys(THEMES);
+  const VIBES = Object.fromEntries(NAMES.map(n => [n, tr('theme.vibe-' + n)]));
   let current = 'tokyo';
 
   const setTheme = name => {
@@ -137,18 +138,18 @@
     if (NAMES.includes(saved)) setTheme(saved);
   } catch (e) { /* storage blocked */ }
 
-  add('theme', 'switch the colour theme (tokyo, dracula, matrix, sunset, paper)', args => {
+  add('theme', tr('help.theme'), args => {
     if (!args) {
-      return [span('d', 'themes:'),
+      return [span('d', tr('theme.list')),
         ...NAMES.map(n => `  ${swatch(n)} ${n === current ? span('g', n + ' ✓') + ' '.repeat(8 - n.length) : n.padEnd(10)}${span('d', VIBES[n])}`),
-        span('d', 'usage: theme &lt;name&gt; · theme random')];
+        span('d', `${tr('common.usage')} theme &lt;name&gt; · theme random`)];
     }
     let name = args.split(' ')[0];
     if (name === 'random') name = pick(NAMES.filter(n => n !== current));
     if (name === 'default' || name === 'reset') name = 'tokyo';
-    if (!NAMES.includes(name)) return [span('r', `no theme "${SB.esc(name)}"`) + span('d', ` · try: ${NAMES.join(', ')}`)];
+    if (!NAMES.includes(name)) return [span('r', tr('theme.none', { name: SB.esc(name) })) + span('d', ' · ' + tr('common.try', { cmd: NAMES.join(', ') }))];
     setTheme(name);
-    return [`${span('g', '✓')} theme → ${span('m', name)} ${swatch(name)}`];
+    return [`${span('g', '✓')} ${tr('theme.set', { name: span('m', name) })} ${swatch(name)}`];
   }, { prefix: true, usage: 'theme <name>' });
 
   // ---------- swarm ----------
@@ -157,12 +158,12 @@
   function swarmFx(names) {
     effect('swarm', end => {
       const L = layer('', 80);
-      L.innerHTML = '<div class="sbfx-flash"></div><div class="sbfx-words"></div><div class="sbfx-balcony">🌇 balcony</div>';
+      L.innerHTML = '<div class="sbfx-flash"></div><div class="sbfx-words"></div><div class="sbfx-balcony">' + tr('swarm.overlay') + '</div>';
       const words = L.querySelector('.sbfx-words');
       for (let i = 0; i < 3; i++) {
         const w = d.createElement('div');
         w.className = 'sbfx-word';
-        w.textContent = 'SWARM';
+        w.textContent = tr('swarm.word');
         w.style.animationDelay = `${i * .22}s,${i * .22}s,0s`;
         words.appendChild(w);
       }
@@ -198,25 +199,25 @@
     });
   }
 
-  add('swarm', 'SWARM SWARM SWARM: send everyone to the balcony', async () => {
+  add('swarm', tr('help.swarm'), async () => {
     const names = crew();
-    const done = [span('m', 'everyone → balcony') + ' 🚬💨', span('d', `SWARM SWARM SWARM · meeting point: balcony, ${SB.nextBreak().label}`)];
-    if (SB.reduce) return names.map(p => `${span('d', '▸')} swarming ${p} ${span('g', '✓')}`).concat(done);
+    const done = [span('m', tr('swarm.done')) + ' 🚬💨', span('d', tr('swarm.meeting', { time: SB.nextBreak().label }))];
+    if (SB.reduce) return names.map(p => `${span('d', '▸')} ${tr('swarm.step', { name: p })} ${span('g', '✓')}`).concat(done);
     swarmFx(names);
-    for (const p of names) await SB.step(`swarming ${p} `, '✓', 'g', 450);
+    for (const p of names) await SB.step(tr('swarm.step', { name: p }) + ' ', '✓', 'g', 450);
     return done;
   });
 
   // ---------- matrix ----------
   const GLYPHS = Array.from('0101::アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン');
 
-  add('matrix', 'digital rain over the page (Esc or tap to stop)', () => {
-    if (SB.reduce) return [span('g', 'wake up, neo. the balcony has you.') + ' ' + span('d', '(rain skipped: reduced motion)')];
+  add('matrix', tr('help.matrix'), () => {
+    if (SB.reduce) return [span('g', tr('matrix.wake')) + ' ' + span('d', tr('matrix.skipped'))];
     effect('matrix', end => {
       const C = canvasLayer(70), g = C.g, fs = 16;
       C.c.style.pointerEvents = 'auto';
       C.c.style.cursor = 'pointer';
-      C.c.title = 'tap to stop';
+      C.c.title = tr('matrix.tap');
       const green = cssVar('--green', '#00ff41'), hi = cssVar('--yellow', '#ffffff');
       const cols = [];
       const fit = () => {
@@ -259,15 +260,15 @@
         if (SB.cmd && (!d.activeElement || d.activeElement === d.body)) SB.cmd.focus({ preventScroll: true });
       };
     });
-    return [span('g', 'follow the white rabbit 🐇 … to the balcony'), span('d', 'press Esc or tap to stop')];
+    return [span('g', tr('matrix.rabbit')), span('d', tr('matrix.stop'))];
   });
 
   // ---------- party ----------
-  const TRACKS = ['Smoke on the Water · Deep Purple', 'Light My Fire · The Doors', 'Smoke Gets in Your Eyes · The Platters', 'Ring of Fire · Johnny Cash', "We Didn't Start the Fire · Billy Joel"];
-  const DANCES = ['victor is doing the robot 🤖', 'dan has the aux cable 🎧', 'victor and dan: synchronised moonwalk 🕺🕺', 'dan just invented a new dance move 💃', 'grisha brought a disco ball. nobody asked. everyone is grateful 🪩'];
+  const TRACKS = L10n.list('party.track');
+  const DANCES = L10n.list('party.dance');
 
-  add('party', '6 seconds of balcony disco', () => {
-    if (SB.reduce) return [span('m', '🪩 party mode skipped: reduced motion is on.'), span('d', 'imagine the music. victor is already dancing.')];
+  add('party', tr('help.party'), () => {
+    if (SB.reduce) return [span('m', tr('party.skipped')), span('d', tr('party.imagine'))];
     effect('party', end => {
       const beams = layer('sbfx-beams', 55), fx = layer('', 56);
       fx.innerHTML = '<div class="sbfx-ball">🪩</div>';
@@ -295,7 +296,7 @@
         fadeOut(fx);
       };
     });
-    return [span('m', '🪩 PARTY MODE') + span('d', ' · 6 s'), `${span('d', 'now playing:')} ${span('y', pick(TRACKS))}`, span('d', pick(DANCES))];
+    return [span('m', tr('party.mode')) + span('d', ' · 6 s'), `${span('d', tr('party.playing'))} ${span('y', pick(TRACKS))}`, span('d', pick(DANCES))];
   });
 
   // ---------- cowsay ----------
@@ -317,7 +318,7 @@
     return out.length ? out : [''];
   }
 
-  add('cowsay', 'a cow says your thing (default: 11:00?)', (args, ctx) => {
+  add('cowsay', tr('help.cowsay'), (args, ctx) => {
     const lines = wrap(((ctx && ctx.rawArgs) || '').trim() || '11:00?', 36);
     const w = Math.max(...lines.map(l => l.length));
     const pad = l => l + ' '.repeat(w - l.length);
@@ -335,33 +336,15 @@
   }, { prefix: true, usage: 'cowsay <text>' });
 
   // ---------- fortune ----------
-  const FORTUNES = [
-    'A smoke break shared is a meeting avoided.',
-    'Your build will go green at exactly 10:59. Coincidence? No.',
-    'Victor already has a jacket on. You are late.',
-    'Grisha is already outside. Grisha was always already outside.',
-    "Dan's \"five minutes\" are measured in balcony time, a different unit entirely.",
-    'The best ideas in this office were born on the balcony.',
-    'Who breaks alone, merges alone.',
-    'A stand-up held outside is called a smoke-up.',
-    "Today's forecast: 100% chance of 11:00.",
-    'Your pull request will be approved between two puffs.',
-    'Fortune favours the one holding the lighter.',
-    'Victor and Dan are a distributed system: eventually consistent, always on the balcony.',
-    'Rubber duck debugging works better with fresh air.',
-    'Code review is just gossip with line numbers. Take it outside.',
-    'You will find the bug the moment you step away from the keyboard.',
-    'The cookie says: take the break. The cookie is never wrong.',
-    'An unexpected colleague will ask "11:00?". Say yes.'
-  ];
+  const FORTUNES = L10n.list('fortune');
 
-  add('fortune', 'crack open a smoke-break fortune cookie', () => [
+  add('fortune', tr('help.fortune'), () => [
     `🥠 ${span('y', SB.esc(pick(FORTUNES)))}`,
-    span('d', `lucky numbers: 11 · 00 · ${1 + Math.floor(Math.random() * 99)}`)
+    span('d', tr('fortune.lucky', { n: 1 + Math.floor(Math.random() * 99) }))
   ]);
 
   // ---------- fireworks ----------
-  add('fireworks', 'celebrate 11:00 with fireworks', () => {
+  add('fireworks', tr('help.fireworks'), () => {
     if (SB.reduce) {
       return [
         span('y', "        .  '  .  '"),
@@ -369,7 +352,7 @@
         span('m', '   - -   11:00   - -'),
         span('c', '     .  /   |   \\  .'),
         span('g', "        '  .  '  ."),
-        span('d', '(static fireworks: reduced motion is on)')];
+        span('d', tr('fireworks.static'))];
     }
     effect('fireworks', end => {
       const C = canvasLayer(65), g = C.g;
@@ -422,12 +405,12 @@
       raf = requestAnimationFrame(tick);
       return () => { cancelAnimationFrame(raf); C.fade(); };
     });
-    return [span('y', `🎆 ${SB.nextBreak().label} detected, launching celebratory fireworks…`), span('d', 'victor: "ooh". dan: "aah".')];
+    return [span('y', tr('fireworks.launch', { time: SB.nextBreak().label })), span('d', tr('fireworks.crowd'))];
   });
 
   // ---------- extras ----------
-  add('snow', 'let it snow on the balcony', () => {
-    const msg = [span('c', '❄ forecast for 11:00: light snow, heavy smoke.'), span('d', 'bring a jacket to the balcony 🧥')];
+  add('snow', tr('help.snow'), () => {
+    const msg = [span('c', tr('snow.forecast')), span('d', tr('snow.jacket'))];
     if (SB.reduce) return msg;
     effect('snow', end => {
       const L = layer('', 58);
@@ -440,7 +423,7 @@
   });
 
   const RAINBOW = ['r', 'o', 'y', 'g', 'c', 'b', 'm'];
-  add('rainbow', 'paint some text in rainbow colours', (args, ctx) => {
+  add('rainbow', tr('help.rainbow'), (args, ctx) => {
     const text = ((ctx && ctx.rawArgs) || '').trim() || '11:00? 🚬💨';
     let i = 0;
     return [Array.from(text).map(ch => (ch.trim() ? span(RAINBOW[i++ % 7], SB.esc(ch)) : ch)).join('')];
