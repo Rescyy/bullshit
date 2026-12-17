@@ -120,7 +120,7 @@
     paper: { bg: '#e9e4d8', win: 'rgba(252,249,242,.92)', fg: '#24283b', dim: '#5a5f73', green: '#2a6e2d', yellow: '#7a5600', red: '#b3261e', blue: '#1d5fbf', mag: '#8e3fae', cyan: '#00707a', orange: '#a8470a' }
   };
   const NAMES = Object.keys(THEMES);
-  const VIBES = Object.fromEntries(NAMES.map(n => [n, tr('theme.vibe-' + n)]));
+  const VIBES = { tokyo: tr('theme.vibe-tokyo'), dracula: tr('theme.vibe-dracula'), matrix: tr('theme.vibe-matrix'), sunset: tr('theme.vibe-sunset'), paper: tr('theme.vibe-paper') };
   let current = 'tokyo';
 
   const setTheme = name => {

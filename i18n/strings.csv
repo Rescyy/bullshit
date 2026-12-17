@@ -5,253 +5,253 @@ window.minimise,index.html,104,Minimise
 window.maximise,index.html,105,Maximise
 window.title,index.html,107,summoning the crew
 mode.smoke,index.html,118,SMOKE
-mode.going,index.html,399,GOING ✓
+mode.going,index.html,400,GOING ✓
 net.offline,index.html,119,○ offline
-net.live,index.html,503,● live
-net.reconnecting,index.html,506,○ reconnecting
+net.live,index.html,504,● live
+net.reconnecting,index.html,507,○ reconnecting
 window.quick-commands,index.html,126,Quick commands
-title.hidden,index.html,463,smoke break: {time}?
-notify.break,index.html,357,🚬 {time}. balcony. now.
-notify.break-started,index.html,357,the break started
-notify.poked,index.html,449,👉 {who} poked you
-notify.going,index.html,451,🚬 {who} is going
-notify.going-body,index.html,451,{time} break
-notify.unsupported,index.html,876,this browser has no notifications. very focused of it.
-notify.off,index.html,877,notifications off. you will miss things.
-notify.denied,index.html,880,the browser said no.
-notify.denied-hint,index.html,880,"allow notifications for this site (the icon left of the address), then try again."
-notify.on,index.html,882,✓ notifications on
-notify.on-hint,index.html,882,"pokes, chat and break time while this tab is in the background. keep the tab open."
-common.guest,index.html,243,guest
-common.you,index.html,458,you
-common.you-paren,index.html,918,(you)
-common.usage,index.html,852,usage:
-common.try,index.html,832,try: {cmd}
+title.hidden,index.html,464,smoke break: {time}?
+notify.break,index.html,358,🚬 {time}. balcony. now.
+notify.break-started,index.html,358,the break started
+notify.poked,index.html,450,👉 {who} poked you
+notify.going,index.html,452,🚬 {who} is going
+notify.going-body,index.html,452,{time} break
+notify.unsupported,index.html,877,this browser has no notifications. very focused of it.
+notify.off,index.html,878,notifications off. you will miss things.
+notify.denied,index.html,881,the browser said no.
+notify.denied-hint,index.html,881,"allow notifications for this site (the icon left of the address), then try again."
+notify.on,index.html,883,✓ notifications on
+notify.on-hint,index.html,883,"pokes, chat and break time while this tab is in the background. keep the tab open."
+common.guest,index.html,244,guest
+common.you,index.html,459,you
+common.you-paren,index.html,919,(you)
+common.usage,index.html,853,usage:
+common.try,index.html,833,try: {cmd}
 common.see,cmds/devops.js,61,see: {cmd}
-common.ok,cmds/devops.js,216,ok
-common.done,cmds/devops.js,367,done
-progress.done,index.html,280,done
-countdown.now,index.html,305,NOW. GO 🏃 · {time}
-rsvp.going,index.html,369,✓ going
-rsvp.nope,index.html,369,✗ nope
-doing.lighter,index.html,372,looking for the lighter
-doing.vim,index.html,372,stuck in vim
-doing.quiz,index.html,372,taking the quiz
-doing.guess,index.html,372,guessing when dan shows up
-doing.slots,index.html,372,gambling 🎰
-doing.rps,index.html,372,playing rock paper scissors
-doing.8ball,index.html,372,consulting the 8-ball
-doing.roll,index.html,372,rolling dice
-doing.matrix,index.html,372,in the matrix
-doing.swarm,index.html,372,SWARMING
-doing.party,index.html,372,partying 🪩
-doing.fireworks,index.html,372,launching fireworks
-doing.snow,index.html,372,making it snow
-doing.ssh,index.html,372,ssh-ed into the balcony
-doing.deploy,index.html,372,deploying to the balcony
-doing.jira,index.html,372,in jira (send help)
-doing.standup,index.html,372,in a standup
-doing.npm,index.html,372,installing a lighter
-doing.top,index.html,372,watching processes
-doing.sudo,index.html,372,trying sudo (denied)
-doing.yes,index.html,372,saying yes
-doing.no,index.html,372,saying no (shame)
-doing.say,index.html,372,just said something
-doing.poke,index.html,372,poking someone
-doing.summon,index.html,372,summoning everyone
-doing.cough,index.html,372,coughing
-doing.excuse,index.html,372,writing an excuse
-doing.schedule,index.html,372,checking the schedule
-doing.theme,index.html,372,redecorating
-doing.login,index.html,372,just arrived 👋
-doing.status,index.html,372,checking who is going
-doing.help,index.html,372,reading the manual
-doing.weather,index.html,372,checking the sky
-doing.news,index.html,372,reading the release notes
-doing.changelog,index.html,372,reading the release notes
-doing.forecast,index.html,372,checking the sky
-doing.meteo,index.html,372,checking the sky
-doing.chat,index.html,372,reading the chat
-doing.git,index.html,372,fighting git
-presence.running,index.html,372,running {cmd}
-presence.not-seen,index.html,383,not seen yet
-presence.seen,index.html,384,seen {ago}
-presence.typing,index.html,386,typing…
-presence.away,index.html,387,away (other tab)
-presence.online,index.html,387,online
-time.just-now,index.html,373,just now
-time.minutes-ago,index.html,373,{n}m ago
-time.hours-ago,index.html,374,{n}h ago
-time.days-ago,index.html,374,{n}d ago
+common.ok,cmds/devops.js,215,ok
+common.done,cmds/devops.js,366,done
+progress.done,index.html,281,done
+countdown.now,index.html,306,NOW. GO 🏃 · {time}
+rsvp.going,index.html,370,✓ going
+rsvp.nope,index.html,370,✗ nope
+doing.lighter,index.html,373,looking for the lighter
+doing.vim,index.html,373,stuck in vim
+doing.quiz,index.html,373,taking the quiz
+doing.guess,index.html,373,guessing when dan shows up
+doing.slots,index.html,373,gambling 🎰
+doing.rps,index.html,373,playing rock paper scissors
+doing.8ball,index.html,373,consulting the 8-ball
+doing.roll,index.html,373,rolling dice
+doing.matrix,index.html,373,in the matrix
+doing.swarm,index.html,373,SWARMING
+doing.party,index.html,373,partying 🪩
+doing.fireworks,index.html,373,launching fireworks
+doing.snow,index.html,373,making it snow
+doing.ssh,index.html,373,ssh-ed into the balcony
+doing.deploy,index.html,373,deploying to the balcony
+doing.jira,index.html,373,in jira (send help)
+doing.standup,index.html,373,in a standup
+doing.npm,index.html,373,installing a lighter
+doing.top,index.html,373,watching processes
+doing.sudo,index.html,373,trying sudo (denied)
+doing.yes,index.html,373,saying yes
+doing.no,index.html,373,saying no (shame)
+doing.say,index.html,373,just said something
+doing.poke,index.html,373,poking someone
+doing.summon,index.html,373,summoning everyone
+doing.cough,index.html,373,coughing
+doing.excuse,index.html,373,writing an excuse
+doing.schedule,index.html,373,checking the schedule
+doing.theme,index.html,373,redecorating
+doing.login,index.html,373,just arrived 👋
+doing.status,index.html,373,checking who is going
+doing.help,index.html,373,reading the manual
+doing.weather,index.html,373,checking the sky
+doing.news,index.html,373,reading the release notes
+doing.changelog,index.html,373,reading the release notes
+doing.forecast,index.html,373,checking the sky
+doing.meteo,index.html,373,checking the sky
+doing.chat,index.html,373,reading the chat
+doing.git,index.html,373,fighting git
+presence.running,index.html,373,running {cmd}
+presence.not-seen,index.html,384,not seen yet
+presence.seen,index.html,385,seen {ago}
+presence.typing,index.html,387,typing…
+presence.away,index.html,388,away (other tab)
+presence.online,index.html,388,online
+time.just-now,index.html,374,just now
+time.minutes-ago,index.html,374,{n}m ago
+time.hours-ago,index.html,375,{n}h ago
+time.days-ago,index.html,375,{n}d ago
 time.duration-m,cmds/devops.js,21,{m}m
 time.duration-hm,cmds/devops.js,21,{h}h {m}m
-event.going,index.html,428,{who} is going
-event.said-no,index.html,428,{who} said no
-event.shame,index.html,428,(shame)
-event.poked,index.html,432,{who} poked {target}
-event.poked-you,index.html,432,← you. {time}.
-login.who,index.html,674,who's this?
-login.your-name,index.html,674,your name
-login.name-rule,index.html,677,"letters, digits, - or _, max 16, starting with a letter."
-login.name-rule-short,index.html,852,"(letters, digits, - or _, max 16)"
-login.hi,index.html,854,hi {name} 👋
-login.stays,index.html,854,this browser stays logged in.
-login.first,index.html,862,login first: {cmd}
-login.session-gone,index.html,418,you are logged out in this browser. {cmd} to get back in.
-login.logged-out,index.html,654,you're logged out in this browser. {cmd} to get back in.
-login.pin-for,index.html,635,PIN for {name}?
-login.pin-for-hint,index.html,635,(or a code from {link}. enter to cancel. forgot it? type {pin} in a browser that is logged in)
-login.claimed,index.html,638,{name} is claimed by another browser and has no PIN yet. type the code from {link} there
-login.claimed-hint,index.html,638,(enter to cancel). lost that browser? the name is free again after a day without use.
-login.error-cancelled,index.html,616,login cancelled.
-login.error-name-taken,index.html,617,that name is in use in another browser.
-login.error-bad-code,index.html,618,wrong or expired code.
-login.error-wrong-pin,index.html,619,wrong PIN.
-login.error-pin-locked,index.html,620,"too many wrong PINs. try again in an hour, or use a code from {cmd}."
-login.error-pin-needed,index.html,621,that name has a PIN now. try again.
-login.error-pick-a-pin,index.html,622,that name needs a new PIN. try again.
-login.error-slow-down,index.html,623,too many tries. wait a minute.
-pin.pick,index.html,591,pick a 4-digit PIN
-pin.pick-hint,index.html,591,(to log in from other browsers. not your bank one. enter to cancel)
-pin.digits,index.html,593,exactly 4 digits.
-pin.again,index.html,594,once more
-pin.mismatch,index.html,595,those two don't match.
-pin.cancelled,index.html,601,cancelled. type {cmd} any time to pick one.
-pin.saved,index.html,604,✓ PIN saved.
-pin.saved-hint,index.html,604,log in anywhere with {cmd}
-pin.missing,index.html,609,{name} has no PIN yet.
-pin.save-failed,index.html,611,couldn't save the PIN ({error}).
-pin.save-failed-try,index.html,611,try {cmd}.
-link.code,index.html,872,code: {code}
-link.valid,index.html,872,"(valid {min} min, one use)"
-link.other-device,index.html,873,"on the other device: {cmd}, then type the code."
-login.save-failed,index.html,646,couldn't save you on the server ({error}). it retries when the page reloads.
-logout.done,index.html,860,"logged out, in your other browsers too. you are a mysterious guest now."
-notfound.zsh,index.html,716,zsh: command not found: {cmd}
-notfound.did-you-mean,index.html,717,did you mean {cmd}?
-async.error,index.html,722,error CF0001:
-async.banned,index.html,722,async/await is banned in this codebase. blocking review rejection.
-async.anyway,index.html,722,(this page uses it anyway. don't tell anyone.)
-run.segfault,index.html,743,segfault (core dumped):
-exit.none,index.html,781,there is no exit. only {times}.
-excuse.1,index.html,789,Waiting for the build to finish.
-excuse.2,index.html,789,Investigating a smoke test failure.
-excuse.3,index.html,789,Syncing with the outdoors.
-excuse.4,index.html,789,Debugging in production (the balcony).
-excuse.5,index.html,789,Clearing my cache. And my lungs. Mostly the cache.
-excuse.6,index.html,789,Pair programming with the wind.
-excuse.7,index.html,789,Checking if it's DNS. It's always DNS.
-excuse.8,index.html,789,Cooling down the CPU (mine).
-excuse.9,index.html,789,Rebasing my mood onto develop.
-excuse.10,index.html,789,Load testing the elevator.
-excuse.11,index.html,789,Manually deploying myself to the street.
-excuse.12,index.html,789,Victor said it was a meeting. Dan confirmed.
-excuse.13,index.html,789,Grisha needed a second pair of eyes. Outside.
-offline.label,index.html,791,offline:
-offline.hint,index.html,791,run {cmd} so this reaches everyone
-yes.anonymous,index.html,800,anonymous yes noted. nobody believes it.
-yes.already,index.html,801,you already said yes. the balcony heard you.
-yes.merging,index.html,803,"merging PR #{pr} ""{who} joins the {time} break"""
-yes.merged,index.html,803,✓ merged
-yes.ci,index.html,806,1 approval · 0 comments · CI: lungs passing (barely)
-yes.now,index.html,807,it's happening right now. GO 🏃
-yes.see-you,index.html,807,see you outside at {time} 😎
-yes.see-you-tomorrow,index.html,807,see you outside at {time} tomorrow 😎
-no.notifying,index.html,811,notifying your manager
-no.kidding,index.html,811,just kidding. but we will remember this.
-no.ticket,index.html,812,opening ticket VENTURE-NOPE
-no.ticket-created,index.html,812,✓ created · priority: Blocker
-no.blame,index.html,813,{cmd} says this is entirely your fault.
-no.fine,index.html,814,fine.
-no.autocorrect,index.html,814,"auto-correcting ""no"" → ""yes"""
-profile.rsvp,index.html,828,rsvp
-profile.status,index.html,829,status
-profile.lighter,index.html,830,lighter
-profile.excuse,index.html,831,excuse
-profile.thinking,index.html,828,? thinking about it
-profile.offline,index.html,829,unknown (offline)
-profile.lighter.victor,index.html,830,"yes, the good one"
-profile.lighter.dan,index.html,830,claims to have one
-profile.lighter-unknown,index.html,830,unknown. bring a spare.
-group.smoke-break,index.html,842,smoke break
-group.games,index.html,842,games
-group.devops,index.html,842,devops
-group.fx,index.html,842,fx
-group.misc,index.html,842,misc
-help-page.crew,index.html,845,type a crew member's name ({names}) for their profile.
-help-page.keys,index.html,846,↑/↓ history · tab completes · plus hidden ones: try what you would try in a real terminal.
-help.help,index.html,848,this list
-help.yes,index.html,849,RSVP yes to the next break
-help.no,index.html,850,regret
-help.login,index.html,855,tell the terminal who you are
-help.pin,index.html,867,set or change your 4-digit PIN
-help.link,index.html,874,a code to log in as you on another device
-help.notify,index.html,883,"browser notifications for pokes, chat and breaks"
-help.say,index.html,889,message everyone who has this page open
-help.chat,index.html,895,last 10 messages
-help.poke,index.html,901,poke someone: their window shakes
-help.summon,index.html,910,summon the whole crew (pokes them)
-help.status,index.html,920,"who is going, and what everyone is up to right now"
-help.excuse,index.html,926,an excuse for your PM
-help.time,index.html,927,how long until the next break
-help.schedule,index.html,942,today's breaks and who is going to the next one
-help.cough,index.html,943,you know what it does
-help.clear,index.html,944,clean slate
-chat.silence,index.html,893,silence. be the first: {cmd}
-poke.example,index.html,897,e.g. {cmd}
-poke.air,index.html,898,you poke the air in {name}'s general direction.
-summon.step,index.html,905,summoning {name}
-summon.sent,index.html,905,📡 signal sent
-summon.done,index.html,909,the summoning circle is complete.
-status.going,index.html,914,✓ going
-status.said-no,index.html,915,✗ said no
-status.undecided,index.html,916,? undecided
-status.local,index.html,919,"(local only, nobody else sees this)"
-schedule.done,index.html,933,✓ done
-schedule.now,index.html,934,▶ now. go.
-schedule.next,index.html,935,⏳ next · {in}
-schedule.later,index.html,936,later
-schedule.going,index.html,938,going to {time}: {names}
-schedule.going-tomorrow,index.html,938,going to {time} tomorrow: {names}
-schedule.nobody,index.html,940,nobody yet. type yes.
-cough.text,index.html,943,*cough* *cough* 🫁
-sudo.password,index.html,949,[sudo] password for {user}:
-sudo.not-in-sudoers,index.html,951,{user} is not in the sudoers file.
-sudo.reported,index.html,951,this incident will be reported to the balcony.
-git.blocked,index.html,953,✗ blocked by hook:
-git.force-push,index.html,953,force-push is not allowed. neither is skipping 11:00.
-git.status-branch,index.html,954,On branch smoke-break
-git.status-behind,index.html,954,Your lungs are 3 commits behind 'origin/healthy'.
-git.status-clean,index.html,954,"nothing to commit, working tree clean"
-git.status-ashtray,index.html,954,(unlike the ashtray)
-git.blame,index.html,955,"every single line: {who}, 11:00"
-git.unknown,index.html,956,git: '{cmd}' is not a git command. try going outside.
-rm.text,index.html,957,rm: cannot remove '/balcony': it's load-bearing
-cat.missing,index.html,959,cat: {file}: no such file. try {cmd}
-cd.text,index.html,960,cd: permission denied. the only directory that matters is outside.
-coffee.teapot,index.html,963,I'm a teapot. go outside instead.
-hello.text,index.html,964,zdarova 👋 now type {cmd}
-pwd.spiritually,index.html,966,(spiritually: /balcony)
-whoami.guest,index.html,967,guest. type {cmd}
-boot.bad-key,index.html,1004,⚠ the link needs its #k= key · local only
-boot.offline,index.html,1004,⚠ offline · local only
-boot.calendar,index.html,1033,checking calendar
-boot.calendar-ok,index.html,1033,✓ free (probably)
-boot.lighter,index.html,1034,locating lighter
-boot.lighter-ok,index.html,1034,"✓ jacket, left pocket"
-boot.server,index.html,1037,connecting to balcony server
-boot.server-ok,index.html,1037,✓ live · shared with everyone
-boot.ping,index.html,1042,pinging {name}
-boot.ping-retry,index.html,1041,"⚠ {status}, retrying (2/∞)"
-boot.ping-no-reply,index.html,1041,"⚠ no reply, retrying (2/∞)"
-boot.deploy,index.html,1045,deploying to balcony
-boot.deploy-now,index.html,1045,▶ NOW
-boot.deploy-next,index.html,1045,⏳ next: {time}
-boot.deploy-next-tomorrow,index.html,1045,⏳ next: {time} tomorrow
-boot.recent-chat,index.html,1047,recent chat
-boot.attend,index.html,1049,Will you attend? Type {yes} or {no}. Everything else: {help}
-boot.psst,index.html,1051,psst: {logins} so people know who you are.
-boot.psst-notify,index.html,1052,psst: {cmd} to get pinged when someone pokes you.
+event.going,index.html,429,{who} is going
+event.said-no,index.html,429,{who} said no
+event.shame,index.html,429,(shame)
+event.poked,index.html,433,{who} poked {target}
+event.poked-you,index.html,433,← you. {time}.
+login.who,index.html,675,who's this?
+login.your-name,index.html,675,your name
+login.name-rule,index.html,678,"letters, digits, - or _, max 16, starting with a letter."
+login.name-rule-short,index.html,853,"(letters, digits, - or _, max 16)"
+login.hi,index.html,855,hi {name} 👋
+login.stays,index.html,855,this browser stays logged in.
+login.first,index.html,863,login first: {cmd}
+login.session-gone,index.html,419,you are logged out in this browser. {cmd} to get back in.
+login.logged-out,index.html,655,you're logged out in this browser. {cmd} to get back in.
+login.pin-for,index.html,636,PIN for {name}?
+login.pin-for-hint,index.html,636,(or a code from {link}. enter to cancel. forgot it? type {pin} in a browser that is logged in)
+login.claimed,index.html,639,{name} is claimed by another browser and has no PIN yet. type the code from {link} there
+login.claimed-hint,index.html,639,(enter to cancel). lost that browser? the name is free again after a day without use.
+login.error-cancelled,index.html,617,login cancelled.
+login.error-name-taken,index.html,618,that name is in use in another browser.
+login.error-bad-code,index.html,619,wrong or expired code.
+login.error-wrong-pin,index.html,620,wrong PIN.
+login.error-pin-locked,index.html,621,"too many wrong PINs. try again in an hour, or use a code from {cmd}."
+login.error-pin-needed,index.html,622,that name has a PIN now. try again.
+login.error-pick-a-pin,index.html,623,that name needs a new PIN. try again.
+login.error-slow-down,index.html,624,too many tries. wait a minute.
+pin.pick,index.html,592,pick a 4-digit PIN
+pin.pick-hint,index.html,592,(to log in from other browsers. not your bank one. enter to cancel)
+pin.digits,index.html,594,exactly 4 digits.
+pin.again,index.html,595,once more
+pin.mismatch,index.html,596,those two don't match.
+pin.cancelled,index.html,602,cancelled. type {cmd} any time to pick one.
+pin.saved,index.html,605,✓ PIN saved.
+pin.saved-hint,index.html,605,log in anywhere with {cmd}
+pin.missing,index.html,610,{name} has no PIN yet.
+pin.save-failed,index.html,612,couldn't save the PIN ({error}).
+pin.save-failed-try,index.html,612,try {cmd}.
+link.code,index.html,873,code: {code}
+link.valid,index.html,873,"(valid {min} min, one use)"
+link.other-device,index.html,874,"on the other device: {cmd}, then type the code."
+login.save-failed,index.html,647,couldn't save you on the server ({error}). it retries when the page reloads.
+logout.done,index.html,861,"logged out, in your other browsers too. you are a mysterious guest now."
+notfound.zsh,index.html,717,zsh: command not found: {cmd}
+notfound.did-you-mean,index.html,718,did you mean {cmd}?
+async.error,index.html,723,error CF0001:
+async.banned,index.html,723,async/await is banned in this codebase. blocking review rejection.
+async.anyway,index.html,723,(this page uses it anyway. don't tell anyone.)
+run.segfault,index.html,744,segfault (core dumped):
+exit.none,index.html,782,there is no exit. only {times}.
+excuse.1,index.html,790,Waiting for the build to finish.
+excuse.2,index.html,790,Investigating a smoke test failure.
+excuse.3,index.html,790,Syncing with the outdoors.
+excuse.4,index.html,790,Debugging in production (the balcony).
+excuse.5,index.html,790,Clearing my cache. And my lungs. Mostly the cache.
+excuse.6,index.html,790,Pair programming with the wind.
+excuse.7,index.html,790,Checking if it's DNS. It's always DNS.
+excuse.8,index.html,790,Cooling down the CPU (mine).
+excuse.9,index.html,790,Rebasing my mood onto develop.
+excuse.10,index.html,790,Load testing the elevator.
+excuse.11,index.html,790,Manually deploying myself to the street.
+excuse.12,index.html,790,Victor said it was a meeting. Dan confirmed.
+excuse.13,index.html,790,Grisha needed a second pair of eyes. Outside.
+offline.label,index.html,792,offline:
+offline.hint,index.html,792,run {cmd} so this reaches everyone
+yes.anonymous,index.html,801,anonymous yes noted. nobody believes it.
+yes.already,index.html,802,you already said yes. the balcony heard you.
+yes.merging,index.html,804,"merging PR #{pr} ""{who} joins the {time} break"""
+yes.merged,index.html,804,✓ merged
+yes.ci,index.html,807,1 approval · 0 comments · CI: lungs passing (barely)
+yes.now,index.html,808,it's happening right now. GO 🏃
+yes.see-you,index.html,808,see you outside at {time} 😎
+yes.see-you-tomorrow,index.html,808,see you outside at {time} tomorrow 😎
+no.notifying,index.html,812,notifying your manager
+no.kidding,index.html,812,just kidding. but we will remember this.
+no.ticket,index.html,813,opening ticket VENTURE-NOPE
+no.ticket-created,index.html,813,✓ created · priority: Blocker
+no.blame,index.html,814,{cmd} says this is entirely your fault.
+no.fine,index.html,815,fine.
+no.autocorrect,index.html,815,"auto-correcting ""no"" → ""yes"""
+profile.rsvp,index.html,829,rsvp
+profile.status,index.html,830,status
+profile.lighter,index.html,831,lighter
+profile.excuse,index.html,832,excuse
+profile.thinking,index.html,829,? thinking about it
+profile.offline,index.html,830,unknown (offline)
+profile.lighter.victor,index.html,831,"yes, the good one"
+profile.lighter.dan,index.html,831,claims to have one
+profile.lighter-unknown,index.html,831,unknown. bring a spare.
+group.smoke-break,index.html,843,smoke break
+group.games,index.html,843,games
+group.devops,index.html,843,devops
+group.fx,index.html,843,fx
+group.misc,index.html,843,misc
+help-page.crew,index.html,846,type a crew member's name ({names}) for their profile.
+help-page.keys,index.html,847,↑/↓ history · tab completes · plus hidden ones: try what you would try in a real terminal.
+help.help,index.html,849,this list
+help.yes,index.html,850,RSVP yes to the next break
+help.no,index.html,851,regret
+help.login,index.html,856,tell the terminal who you are
+help.pin,index.html,868,set or change your 4-digit PIN
+help.link,index.html,875,a code to log in as you on another device
+help.notify,index.html,884,"browser notifications for pokes, chat and breaks"
+help.say,index.html,890,message everyone who has this page open
+help.chat,index.html,896,last 10 messages
+help.poke,index.html,902,poke someone: their window shakes
+help.summon,index.html,911,summon the whole crew (pokes them)
+help.status,index.html,921,"who is going, and what everyone is up to right now"
+help.excuse,index.html,927,an excuse for your PM
+help.time,index.html,928,how long until the next break
+help.schedule,index.html,943,today's breaks and who is going to the next one
+help.cough,index.html,944,you know what it does
+help.clear,index.html,945,clean slate
+chat.silence,index.html,894,silence. be the first: {cmd}
+poke.example,index.html,898,e.g. {cmd}
+poke.air,index.html,899,you poke the air in {name}'s general direction.
+summon.step,index.html,906,summoning {name}
+summon.sent,index.html,906,📡 signal sent
+summon.done,index.html,910,the summoning circle is complete.
+status.going,index.html,915,✓ going
+status.said-no,index.html,916,✗ said no
+status.undecided,index.html,917,? undecided
+status.local,index.html,920,"(local only, nobody else sees this)"
+schedule.done,index.html,934,✓ done
+schedule.now,index.html,935,▶ now. go.
+schedule.next,index.html,936,⏳ next · {in}
+schedule.later,index.html,937,later
+schedule.going,index.html,939,going to {time}: {names}
+schedule.going-tomorrow,index.html,939,going to {time} tomorrow: {names}
+schedule.nobody,index.html,941,nobody yet. type yes.
+cough.text,index.html,944,*cough* *cough* 🫁
+sudo.password,index.html,950,[sudo] password for {user}:
+sudo.not-in-sudoers,index.html,952,{user} is not in the sudoers file.
+sudo.reported,index.html,952,this incident will be reported to the balcony.
+git.blocked,index.html,954,✗ blocked by hook:
+git.force-push,index.html,954,force-push is not allowed. neither is skipping 11:00.
+git.status-branch,index.html,955,On branch smoke-break
+git.status-behind,index.html,955,Your lungs are 3 commits behind 'origin/healthy'.
+git.status-clean,index.html,955,"nothing to commit, working tree clean"
+git.status-ashtray,index.html,955,(unlike the ashtray)
+git.blame,index.html,956,"every single line: {who}, 11:00"
+git.unknown,index.html,957,git: '{cmd}' is not a git command. try going outside.
+rm.text,index.html,958,rm: cannot remove '/balcony': it's load-bearing
+cat.missing,index.html,960,cat: {file}: no such file. try {cmd}
+cd.text,index.html,961,cd: permission denied. the only directory that matters is outside.
+coffee.teapot,index.html,964,I'm a teapot. go outside instead.
+hello.text,index.html,965,zdarova 👋 now type {cmd}
+pwd.spiritually,index.html,967,(spiritually: /balcony)
+whoami.guest,index.html,968,guest. type {cmd}
+boot.bad-key,index.html,1005,⚠ the link needs its #k= key · local only
+boot.offline,index.html,1005,⚠ offline · local only
+boot.calendar,index.html,1034,checking calendar
+boot.calendar-ok,index.html,1034,✓ free (probably)
+boot.lighter,index.html,1035,locating lighter
+boot.lighter-ok,index.html,1035,"✓ jacket, left pocket"
+boot.server,index.html,1038,connecting to balcony server
+boot.server-ok,index.html,1038,✓ live · shared with everyone
+boot.ping,index.html,1043,pinging {name}
+boot.ping-retry,index.html,1042,"⚠ {status}, retrying (2/∞)"
+boot.ping-no-reply,index.html,1042,"⚠ no reply, retrying (2/∞)"
+boot.deploy,index.html,1046,deploying to balcony
+boot.deploy-now,index.html,1046,▶ NOW
+boot.deploy-next,index.html,1046,⏳ next: {time}
+boot.deploy-next-tomorrow,index.html,1046,⏳ next: {time} tomorrow
+boot.recent-chat,index.html,1048,recent chat
+boot.attend,index.html,1050,Will you attend? Type {yes} or {no}. Everything else: {help}
+boot.psst,index.html,1052,psst: {logins} so people know who you are.
+boot.psst-notify,index.html,1053,psst: {cmd} to get pinged when someone pokes you.
 help.lighter,cmds/games.js,51,flick a lighter until it lights (or your thumb gives up)
 lighter.fail.1,cmds/games.js,28,"pfft. sparks. beautiful, useless sparks ✨"
 lighter.fail.2,cmds/games.js,28,"click. nothing. it has been ""almost out of gas"" since March."
@@ -448,164 +448,164 @@ docker.up-now,cmds/devops.js,157,Up 1 sec
 docker.err-image,cmds/devops.js,161,docker: Error response from daemon: image '{image}' not found. only 'balcony' ships today.
 docker.err-coffee,cmds/devops.js,162,docker: Error response from daemon: the coffee machine is out of beans.
 docker.err-works,cmds/devops.js,163,docker: Error response from daemon: works on my container.
-help.kubectl,cmds/devops.js,190,orchestrate the smokers cluster
-kubectl.head-name,cmds/devops.js,172,NAME
-kubectl.head-ready,cmds/devops.js,172,READY
-kubectl.head-status,cmds/devops.js,172,STATUS
-kubectl.head-coffees,cmds/devops.js,172,COFFEES
-kubectl.status-smoking,cmds/devops.js,171,Smoking
-kubectl.status-coding,cmds/devops.js,171,Coding
-kubectl.status-pending,cmds/devops.js,171,Pending
-kubectl.status-running,cmds/devops.js,171,Running
-kubectl.not-found,cmds/devops.js,183,"Error from server (NotFound): deployments.apps ""{name}"" not found"
-kubectl.zero,cmds/devops.js,184,error: refusing to scale smokers to 0. the balcony would be sad.
-kubectl.scaled,cmds/devops.js,186,deployment.apps/smokers scaled to {n}
-kubectl.scheduled,cmds/devops.js,186,scheduled: {names}
-kubectl.pending,cmds/devops.js,187,"warning: only {cap} smokers in the cluster, {pending} replicas Pending (invite someone?)"
-help.npm,cmds/devops.js,211,install packages (lighter recommended)
-npm.vulns,cmds/devops.js,193,"3 vulnerabilities (1 low, 1 moderate, 1 flammable)"
-npm.vulns-fix,cmds/devops.js,193,"run `npm audit fix` to fix them, or `npm fund` to buy Victor and Dan a coffee"
-npm.up-to-date,cmds/devops.js,200,"up to date, audited 1100 packages in 11s"
-npm.no-vulns,cmds/devops.js,200,found 0 vulnerabilities (and 0 lighters)
-npm.motivation-404,cmds/devops.js,201,npm ERR! 404 Not Found - motivation@latest
-npm.motivation-note,cmds/devops.js,201,npm ERR! motivation is only published at 11:00
-npm.coffee-warn,cmds/devops.js,202,npm WARN coffee@4.0.0 requires a peer of sugar@* but none is installed
-npm.coffee-added,cmds/devops.js,202,added 1 package in 4 cups
-npm.deprecated,cmds/devops.js,204,npm WARN deprecated {pkg}: use lighter instead
-npm.lighter-added,cmds/devops.js,204,"added 1 package, and audited 1100 packages in 11s"
-npm.added-many,cmds/devops.js,205,added 1100 packages from 11 contributors in 11s
-npm.heavier,cmds/devops.js,205,node_modules is now heavier than the office plant.
-npm.start-waiting,cmds/devops.js,208,> waiting for {time} ({till})
-npm.no-test,cmds/devops.js,209,Error: no test specified. it is a smoke break.
-npm.unknown,cmds/devops.js,210,"Unknown command: ""{cmd}"""
-npm.did-you-mean,cmds/devops.js,210,Did you mean: {cmd}?
-help.make,cmds/devops.js,224,build things (try: make break)
-make.no-rule,cmds/devops.js,214,make: *** No rule to make target '{target}'.  Stop.
-make.work,cmds/devops.js,214,work
-make.built,cmds/devops.js,219,[100%] Built target break
-make.runs,cmds/devops.js,219,runs at {times} · {till}
-make.teapot,cmds/devops.js,221,make: *** [coffee] Error 418: I'm a teapot
-make.hint,cmds/devops.js,221,hint: {cmd}
-make.love,cmds/devops.js,222,make: *** No rule to make target 'love'. Not war?
-help.apt,cmds/devops.js,247,install life skills (try: apt install patience)
-apt.reading,cmds/devops.js,230,Reading package lists... Done
-apt.building,cmds/devops.js,231,Building dependency tree... Done
-apt.unpacking,cmds/devops.js,233,Unpacking {pkg}
-apt.patience-installed,cmds/devops.js,234,patience (11.00-1) installed.
-apt.patience-expires,cmds/devops.js,234,warning: patience expires daily at 11:00
-apt.motivation,cmds/devops.js,236,E: Package motivation has no installation candidate
-apt.motivation-note,cmds/devops.js,236,it is fetched from the balcony at 11:00
-apt.coffee,cmds/devops.js,237,coffee is already the newest version (4 cups today).
-apt.lighter,cmds/devops.js,238,lighter is provided by victor. no install needed.
-apt.unknown,cmds/devops.js,239,E: Unable to locate package {pkg}
-apt.fetched,cmds/devops.js,241,Fetched 11 kB in 11s
-apt.upgradable,cmds/devops.js,241,1 package can be upgraded: break
-apt.upgrading,cmds/devops.js,243,upgrading {pkg}
-apt.upgrade-note,cmds/devops.js,244,note: upgrade takes effect at 11:00
-help.man,cmds/devops.js,279,read the manual (try: man smoke-break)
-man.which,cmds/devops.js,251,What manual page do you want?
-man.example,cmds/devops.js,251,"For example, try: {cmd}"
-man.office-manual,cmds/devops.js,254,Office Manual
-man.section-name,cmds/devops.js,252,NAME
-man.section-synopsis,cmds/devops.js,252,SYNOPSIS
-man.section-description,cmds/devops.js,252,DESCRIPTION
-man.section-options,cmds/devops.js,252,OPTIONS
-man.section-bugs,cmds/devops.js,252,BUGS
-man.section-status,cmds/devops.js,252,STATUS
-man.section-see-also,cmds/devops.js,252,SEE ALSO
-man.smoke-name,cmds/devops.js,257,"smoke-break - leave the desk, go outside, come back wiser"
-man.smoke-desc.1,cmds/devops.js,259,Suspends all work processes for about 10 minutes.
-man.smoke-desc.2,cmds/devops.js,259,The whole crew is summoned automatically.
-man.smoke-desc.3,cmds/devops.js,259,Coffee is optional but recommended.
-man.smoke-with,cmds/devops.js,260,bring a colleague
-man.smoke-quick,cmds/devops.js,260,not implemented
-man.smoke-bugs,cmds/devops.js,261,Always takes longer than planned.
-man.1100-name,cmds/devops.js,266,11:00 - the most important time of the day
-man.1100-desc.1,cmds/devops.js,267,"Occurs once a day, between 10:59 and 11:01."
-man.1100-desc.2,cmds/devops.js,267,Triggers smoke-break(11) on all hosts.
-man.any-name,cmds/devops.js,274,"{cmd} - does {cmd}, but only after 11:00"
-man.any-anything,cmds/devops.js,275,anything
-man.any-desc-1,cmds/devops.js,276,Nobody has read this page. Ask Victor or Dan
-man.any-desc-2,cmds/devops.js,276,"at 11:00, they know everything about {cmd}."
-man.any-bugs,cmds/devops.js,277,Works on my machine.
-help.vim,cmds/devops.js,296,edit a file. good luck leaving.
-vim.new,cmds/devops.js,284,"""{file}"" [New] 0L, 0B"
-vim.normal,cmds/devops.js,287,-- NORMAL --
-vim.hint.1,cmds/devops.js,285,E492: Not an editor command
-vim.hint.2,cmds/devops.js,285,"still in vim. hint: colon, q, enter → :q"
-vim.hint.3,cmds/devops.js,285,"Victor shouts from the balcony: "":q!"""
-vim.hint.4,cmds/devops.js,285,"Dan adds: ""with the exclamation mark!"""
-vim.hint.5,cmds/devops.js,285,last hint: literally type :q!
-vim.escaped,cmds/devops.js,288,you escaped vim. achievement unlocked: Freedom 🏆
-vim.written-escaped,cmds/devops.js,289,"""{file}"" written. you escaped vim. achievement unlocked 🏆"
-vim.esc-1,cmds/devops.js,290,Escape? vim laughs at your Escape...
-vim.esc-2,cmds/devops.js,290,...but the smoke break waits for no one. vim let you go.
-vim.written,cmds/devops.js,291,"""{file}"" written."
-vim.still,cmds/devops.js,291,still in vim though.
-vim.bored,cmds/devops.js,292,vim got bored and closed itself. go to the smoke break.
-help.history,cmds/devops.js,302,what you typed so far
-history.empty,cmds/devops.js,300,no history yet. make some at 11:00.
-help.neofetch,cmds/devops.js,346,"system info, smoke edition"
-neofetch.os,cmds/devops.js,334,OS
-neofetch.host,cmds/devops.js,335,Host
-neofetch.uptime,cmds/devops.js,336,Uptime
-neofetch.shell,cmds/devops.js,337,Shell
-neofetch.packages,cmds/devops.js,338,Packages
-neofetch.packages-value,cmds/devops.js,338,3 lighters
-neofetch.crew,cmds/devops.js,339,Crew
-neofetch.user,cmds/devops.js,340,User
-neofetch.status,cmds/devops.js,341,Status
-neofetch.going,cmds/devops.js,341,going
-neofetch.thinking,cmds/devops.js,341,thinking about it
-help.uptime,cmds/devops.js,352,time since 09:00 and until the next break
-uptime.not-booted,cmds/devops.js,350,not booted yet (it is before 09:00)
-uptime.up,cmds/devops.js,350,up {duration} since 09:00
-uptime.load,cmds/devops.js,351,"1 user,  load average: 0.11, 0.00, 11.00"
-help.deploy,cmds/devops.js,373,ship yourself somewhere (balcony recommended)
-deploy.prod-ask,cmds/devops.js,360,⚠ deploying yourself to PRODUCTION on a weekday. are you sure? (yes/no)
-deploy.cancelled,cmds/devops.js,361,deploy cancelled. production is safe. for now.
-deploy.tests,cmds/devops.js,363,running tests
-deploy.tests-result,cmds/devops.js,363,"0 passed, 0 failed"
-deploy.lint,cmds/devops.js,364,linting excuses
-deploy.pockets,cmds/devops.js,365,checking pockets for lighter
-deploy.found,cmds/devops.js,365,found
-deploy.borrowing,cmds/devops.js,365,borrowing one
-deploy.notifying,cmds/devops.js,366,notifying {names}
-deploy.sent,cmds/devops.js,366,sent
-deploy.shipping,cmds/devops.js,367,shipping {who} to {target}
-deploy.deployed,cmds/devops.js,369,✔ deployed {who}@{target} (v11.0.0)
-deploy.rollback,cmds/devops.js,370,rollback plan: come back inside at 11:15
-deploy.no-ashtray,cmds/devops.js,371,note: {target} has no ashtray. consider: {cmd}
-help.jira,cmds/devops.js,409,the smoke break kanban
-jira.col-todo,cmds/devops.js,377,TO DO
-jira.col-outside,cmds/devops.js,378,OUTSIDE
-jira.col-done,cmds/devops.js,379,DONE
-jira.card-work,cmds/devops.js,377,work
-jira.card-standup,cmds/devops.js,379,standup
-jira.card-coffee,cmds/devops.js,379,coffee
-jira.card-busy,cmds/devops.js,384,{name} (busy)
-jira.summary,cmds/devops.js,400,Summary:
-jira.default-summary,cmds/devops.js,400,Go outside at 11:00
-jira.creating,cmds/devops.js,401,creating issue
-jira.meta,cmds/devops.js,404,type: Break · priority: Highest · due: 11:00 · assignee: {who}
-jira.sprint,cmds/devops.js,405,sprint: Sprint 11 (ends when the cigarette does)
-jira.invalid,cmds/devops.js,408,jira: '{cmd}' is not a valid transition from 'Waiting for 11:00'
-help.standup,cmds/devops.js,420,the fastest standup in history
-standup.start,cmds/devops.js,412,standup started. timebox: 45 seconds. go.
+help.kubectl,cmds/devops.js,189,orchestrate the smokers cluster
+kubectl.head-name,cmds/devops.js,171,NAME
+kubectl.head-ready,cmds/devops.js,171,READY
+kubectl.head-status,cmds/devops.js,171,STATUS
+kubectl.head-coffees,cmds/devops.js,171,COFFEES
+kubectl.status-smoking,cmds/devops.js,174,Smoking
+kubectl.status-coding,cmds/devops.js,174,Coding
+kubectl.status-pending,cmds/devops.js,170,Pending
+kubectl.status-running,cmds/devops.js,176,Running
+kubectl.not-found,cmds/devops.js,182,"Error from server (NotFound): deployments.apps ""{name}"" not found"
+kubectl.zero,cmds/devops.js,183,error: refusing to scale smokers to 0. the balcony would be sad.
+kubectl.scaled,cmds/devops.js,185,deployment.apps/smokers scaled to {n}
+kubectl.scheduled,cmds/devops.js,185,scheduled: {names}
+kubectl.pending,cmds/devops.js,186,"warning: only {cap} smokers in the cluster, {pending} replicas Pending (invite someone?)"
+help.npm,cmds/devops.js,210,install packages (lighter recommended)
+npm.vulns,cmds/devops.js,192,"3 vulnerabilities (1 low, 1 moderate, 1 flammable)"
+npm.vulns-fix,cmds/devops.js,192,"run `npm audit fix` to fix them, or `npm fund` to buy Victor and Dan a coffee"
+npm.up-to-date,cmds/devops.js,199,"up to date, audited 1100 packages in 11s"
+npm.no-vulns,cmds/devops.js,199,found 0 vulnerabilities (and 0 lighters)
+npm.motivation-404,cmds/devops.js,200,npm ERR! 404 Not Found - motivation@latest
+npm.motivation-note,cmds/devops.js,200,npm ERR! motivation is only published at 11:00
+npm.coffee-warn,cmds/devops.js,201,npm WARN coffee@4.0.0 requires a peer of sugar@* but none is installed
+npm.coffee-added,cmds/devops.js,201,added 1 package in 4 cups
+npm.deprecated,cmds/devops.js,203,npm WARN deprecated {pkg}: use lighter instead
+npm.lighter-added,cmds/devops.js,203,"added 1 package, and audited 1100 packages in 11s"
+npm.added-many,cmds/devops.js,204,added 1100 packages from 11 contributors in 11s
+npm.heavier,cmds/devops.js,204,node_modules is now heavier than the office plant.
+npm.start-waiting,cmds/devops.js,207,> waiting for {time} ({till})
+npm.no-test,cmds/devops.js,208,Error: no test specified. it is a smoke break.
+npm.unknown,cmds/devops.js,209,"Unknown command: ""{cmd}"""
+npm.did-you-mean,cmds/devops.js,209,Did you mean: {cmd}?
+help.make,cmds/devops.js,223,build things (try: make break)
+make.no-rule,cmds/devops.js,213,make: *** No rule to make target '{target}'.  Stop.
+make.work,cmds/devops.js,213,work
+make.built,cmds/devops.js,218,[100%] Built target break
+make.runs,cmds/devops.js,218,runs at {times} · {till}
+make.teapot,cmds/devops.js,220,make: *** [coffee] Error 418: I'm a teapot
+make.hint,cmds/devops.js,220,hint: {cmd}
+make.love,cmds/devops.js,221,make: *** No rule to make target 'love'. Not war?
+help.apt,cmds/devops.js,246,install life skills (try: apt install patience)
+apt.reading,cmds/devops.js,229,Reading package lists... Done
+apt.building,cmds/devops.js,230,Building dependency tree... Done
+apt.unpacking,cmds/devops.js,232,Unpacking {pkg}
+apt.patience-installed,cmds/devops.js,233,patience (11.00-1) installed.
+apt.patience-expires,cmds/devops.js,233,warning: patience expires daily at 11:00
+apt.motivation,cmds/devops.js,235,E: Package motivation has no installation candidate
+apt.motivation-note,cmds/devops.js,235,it is fetched from the balcony at 11:00
+apt.coffee,cmds/devops.js,236,coffee is already the newest version (4 cups today).
+apt.lighter,cmds/devops.js,237,lighter is provided by victor. no install needed.
+apt.unknown,cmds/devops.js,238,E: Unable to locate package {pkg}
+apt.fetched,cmds/devops.js,240,Fetched 11 kB in 11s
+apt.upgradable,cmds/devops.js,240,1 package can be upgraded: break
+apt.upgrading,cmds/devops.js,242,upgrading {pkg}
+apt.upgrade-note,cmds/devops.js,243,note: upgrade takes effect at 11:00
+help.man,cmds/devops.js,278,read the manual (try: man smoke-break)
+man.which,cmds/devops.js,250,What manual page do you want?
+man.example,cmds/devops.js,250,"For example, try: {cmd}"
+man.office-manual,cmds/devops.js,253,Office Manual
+man.section-name,cmds/devops.js,256,NAME
+man.section-synopsis,cmds/devops.js,257,SYNOPSIS
+man.section-description,cmds/devops.js,258,DESCRIPTION
+man.section-options,cmds/devops.js,259,OPTIONS
+man.section-bugs,cmds/devops.js,260,BUGS
+man.section-status,cmds/devops.js,267,STATUS
+man.section-see-also,cmds/devops.js,261,SEE ALSO
+man.smoke-name,cmds/devops.js,256,"smoke-break - leave the desk, go outside, come back wiser"
+man.smoke-desc.1,cmds/devops.js,258,Suspends all work processes for about 10 minutes.
+man.smoke-desc.2,cmds/devops.js,258,The whole crew is summoned automatically.
+man.smoke-desc.3,cmds/devops.js,258,Coffee is optional but recommended.
+man.smoke-with,cmds/devops.js,259,bring a colleague
+man.smoke-quick,cmds/devops.js,259,not implemented
+man.smoke-bugs,cmds/devops.js,260,Always takes longer than planned.
+man.1100-name,cmds/devops.js,265,11:00 - the most important time of the day
+man.1100-desc.1,cmds/devops.js,266,"Occurs once a day, between 10:59 and 11:01."
+man.1100-desc.2,cmds/devops.js,266,Triggers smoke-break(11) on all hosts.
+man.any-name,cmds/devops.js,273,"{cmd} - does {cmd}, but only after 11:00"
+man.any-anything,cmds/devops.js,274,anything
+man.any-desc-1,cmds/devops.js,275,Nobody has read this page. Ask Victor or Dan
+man.any-desc-2,cmds/devops.js,275,"at 11:00, they know everything about {cmd}."
+man.any-bugs,cmds/devops.js,276,Works on my machine.
+help.vim,cmds/devops.js,295,edit a file. good luck leaving.
+vim.new,cmds/devops.js,283,"""{file}"" [New] 0L, 0B"
+vim.normal,cmds/devops.js,286,-- NORMAL --
+vim.hint.1,cmds/devops.js,284,E492: Not an editor command
+vim.hint.2,cmds/devops.js,284,"still in vim. hint: colon, q, enter → :q"
+vim.hint.3,cmds/devops.js,284,"Victor shouts from the balcony: "":q!"""
+vim.hint.4,cmds/devops.js,284,"Dan adds: ""with the exclamation mark!"""
+vim.hint.5,cmds/devops.js,284,last hint: literally type :q!
+vim.escaped,cmds/devops.js,287,you escaped vim. achievement unlocked: Freedom 🏆
+vim.written-escaped,cmds/devops.js,288,"""{file}"" written. you escaped vim. achievement unlocked 🏆"
+vim.esc-1,cmds/devops.js,289,Escape? vim laughs at your Escape...
+vim.esc-2,cmds/devops.js,289,...but the smoke break waits for no one. vim let you go.
+vim.written,cmds/devops.js,290,"""{file}"" written."
+vim.still,cmds/devops.js,290,still in vim though.
+vim.bored,cmds/devops.js,291,vim got bored and closed itself. go to the smoke break.
+help.history,cmds/devops.js,301,what you typed so far
+history.empty,cmds/devops.js,299,no history yet. make some at 11:00.
+help.neofetch,cmds/devops.js,345,"system info, smoke edition"
+neofetch.os,cmds/devops.js,333,OS
+neofetch.host,cmds/devops.js,334,Host
+neofetch.uptime,cmds/devops.js,335,Uptime
+neofetch.shell,cmds/devops.js,336,Shell
+neofetch.packages,cmds/devops.js,337,Packages
+neofetch.packages-value,cmds/devops.js,337,3 lighters
+neofetch.crew,cmds/devops.js,338,Crew
+neofetch.user,cmds/devops.js,339,User
+neofetch.status,cmds/devops.js,340,Status
+neofetch.going,cmds/devops.js,340,going
+neofetch.thinking,cmds/devops.js,340,thinking about it
+help.uptime,cmds/devops.js,351,time since 09:00 and until the next break
+uptime.not-booted,cmds/devops.js,349,not booted yet (it is before 09:00)
+uptime.up,cmds/devops.js,349,up {duration} since 09:00
+uptime.load,cmds/devops.js,350,"1 user,  load average: 0.11, 0.00, 11.00"
+help.deploy,cmds/devops.js,372,ship yourself somewhere (balcony recommended)
+deploy.prod-ask,cmds/devops.js,359,⚠ deploying yourself to PRODUCTION on a weekday. are you sure? (yes/no)
+deploy.cancelled,cmds/devops.js,360,deploy cancelled. production is safe. for now.
+deploy.tests,cmds/devops.js,362,running tests
+deploy.tests-result,cmds/devops.js,362,"0 passed, 0 failed"
+deploy.lint,cmds/devops.js,363,linting excuses
+deploy.pockets,cmds/devops.js,364,checking pockets for lighter
+deploy.found,cmds/devops.js,364,found
+deploy.borrowing,cmds/devops.js,364,borrowing one
+deploy.notifying,cmds/devops.js,365,notifying {names}
+deploy.sent,cmds/devops.js,365,sent
+deploy.shipping,cmds/devops.js,366,shipping {who} to {target}
+deploy.deployed,cmds/devops.js,368,✔ deployed {who}@{target} (v11.0.0)
+deploy.rollback,cmds/devops.js,369,rollback plan: come back inside at 11:15
+deploy.no-ashtray,cmds/devops.js,370,note: {target} has no ashtray. consider: {cmd}
+help.jira,cmds/devops.js,408,the smoke break kanban
+jira.col-todo,cmds/devops.js,376,TO DO
+jira.col-outside,cmds/devops.js,377,OUTSIDE
+jira.col-done,cmds/devops.js,378,DONE
+jira.card-work,cmds/devops.js,376,work
+jira.card-standup,cmds/devops.js,378,standup
+jira.card-coffee,cmds/devops.js,378,coffee
+jira.card-busy,cmds/devops.js,383,{name} (busy)
+jira.summary,cmds/devops.js,399,Summary:
+jira.default-summary,cmds/devops.js,399,Go outside at 11:00
+jira.creating,cmds/devops.js,400,creating issue
+jira.meta,cmds/devops.js,403,type: Break · priority: Highest · due: 11:00 · assignee: {who}
+jira.sprint,cmds/devops.js,404,sprint: Sprint 11 (ends when the cigarette does)
+jira.invalid,cmds/devops.js,407,jira: '{cmd}' is not a valid transition from 'Waiting for 11:00'
+help.standup,cmds/devops.js,419,the fastest standup in history
+standup.start,cmds/devops.js,411,standup started. timebox: 45 seconds. go.
 standup.update-victor,cmds/devops.js,415,yesterday: fixed a bug. today: fixing the fix.
 standup.update-dan,cmds/devops.js,415,yesterday: meetings. today: a meeting about them.
-standup.default,cmds/devops.js,416,"yesterday: watched the clock. today: same, harder."
-standup.blockers,cmds/devops.js,419,blockers: it's not 11:00 yet
-help.curl,cmds/devops.js,435,fetch a URL (try: curl wttr.in/balcony)
-curl.teapot,cmds/devops.js,425,HTTP/1.1 418 I'm a teapot
-curl.only-balcony,cmds/devops.js,425,this terminal only curls the balcony. try: {cmd}
-curl.report,cmds/devops.js,430,Weather report: {place}
-curl.unknown,cmds/devops.js,431,"unknown location, showing the balcony instead."
-curl.info.1,cmds/devops.js,428,"Sunny-ish, 11 °C"
-curl.info.2,cmds/devops.js,428,"wind: 11 km/h, light breeze"
-curl.info.3,cmds/devops.js,428,visibility: 11 km
-curl.info.4,cmds/devops.js,428,chance of break: 100%
-curl.info.5,cmds/devops.js,428,best time to go: 11:00
+standup.default,cmds/devops.js,415,"yesterday: watched the clock. today: same, harder."
+standup.blockers,cmds/devops.js,418,blockers: it's not 11:00 yet
+help.curl,cmds/devops.js,434,fetch a URL (try: curl wttr.in/balcony)
+curl.teapot,cmds/devops.js,424,HTTP/1.1 418 I'm a teapot
+curl.only-balcony,cmds/devops.js,424,this terminal only curls the balcony. try: {cmd}
+curl.report,cmds/devops.js,429,Weather report: {place}
+curl.unknown,cmds/devops.js,430,"unknown location, showing the balcony instead."
+curl.info.1,cmds/devops.js,427,"Sunny-ish, 11 °C"
+curl.info.2,cmds/devops.js,427,"wind: 11 km/h, light breeze"
+curl.info.3,cmds/devops.js,427,visibility: 11 km
+curl.info.4,cmds/devops.js,427,chance of break: 100%
+curl.info.5,cmds/devops.js,427,best time to go: 11:00
 help.theme,cmds/fx.js,141,"switch the colour theme (tokyo, dracula, matrix, sunset, paper)"
 theme.list,cmds/fx.js,143,themes:
 theme.none,cmds/fx.js,150,"no theme ""{name}"""
@@ -670,69 +670,69 @@ help.snow,cmds/fx.js,412,let it snow on the balcony
 snow.forecast,cmds/fx.js,413,"❄ forecast for 11:00: light snow, heavy smoke."
 snow.jacket,cmds/fx.js,413,bring a jacket to the balcony 🧥
 help.rainbow,cmds/fx.js,426,paint some text in rainbow colours
-help.weather,cmds/weather.js,138,balcony forecast for the coming breaks
-weather.title,cmds/weather.js,108,balcony forecast
-weather.updated,cmds/weather.js,108,updated {ago}
-weather.now,cmds/weather.js,109,now
-weather.feels,cmds/weather.js,102,feels {temp}
-weather.wind,cmds/weather.js,100,wind {speed} km/h {dir}
-weather.gusts,cmds/weather.js,101,gusts {speed}
-weather.rain,cmds/weather.js,119,rain {chance}
-weather.lighter,cmds/weather.js,120,lighter
-weather.tmrw,cmds/weather.js,117,tmrw
-weather.when-now,cmds/weather.js,117,NOW
-weather.best,cmds/weather.js,124,⭐ best of these: {time}
-weather.best-tomorrow,cmds/weather.js,124,⭐ best of these: {time} tomorrow
-weather.none,cmds/weather.js,113,no forecast for the coming breaks yet. try {cmd}.
-weather.checking,cmds/weather.js,132,checking the sky over the balcony
-weather.unreachable,cmds/weather.js,134,"the sky is unreachable ({error}). look out of the window, old school."
+help.weather,cmds/weather.js,140,balcony forecast for the coming breaks
+weather.title,cmds/weather.js,110,balcony forecast
+weather.updated,cmds/weather.js,110,updated {ago}
+weather.now,cmds/weather.js,111,now
+weather.feels,cmds/weather.js,104,feels {temp}
+weather.wind,cmds/weather.js,102,wind {speed} km/h {dir}
+weather.gusts,cmds/weather.js,103,gusts {speed}
+weather.rain,cmds/weather.js,121,rain {chance}
+weather.lighter,cmds/weather.js,122,lighter
+weather.tmrw,cmds/weather.js,119,tmrw
+weather.when-now,cmds/weather.js,119,NOW
+weather.best,cmds/weather.js,126,⭐ best of these: {time}
+weather.best-tomorrow,cmds/weather.js,126,⭐ best of these: {time} tomorrow
+weather.none,cmds/weather.js,115,no forecast for the coming breaks yet. try {cmd}.
+weather.checking,cmds/weather.js,134,checking the sky over the balcony
+weather.unreachable,cmds/weather.js,136,"the sky is unreachable ({error}). look out of the window, old school."
 weather.no-forecast,cmds/weather.js,26,no forecast in the answer
-weather.notify,cmds/weather.js,144,"{sky}, {temp} (feels {feels}), wind {wind} km/h · {wear}"
-weather.sky-clear,cmds/weather.js,70,clear
-weather.sky-mostly-clear,cmds/weather.js,70,mostly clear
-weather.sky-overcast,cmds/weather.js,70,overcast
-weather.sky-fog,cmds/weather.js,70,fog
-weather.sky-drizzle,cmds/weather.js,70,drizzle
-weather.sky-rain,cmds/weather.js,70,rain
-weather.sky-snow,cmds/weather.js,70,snow
-weather.sky-showers,cmds/weather.js,70,showers
-weather.sky-snow-showers,cmds/weather.js,70,snow showers
+weather.notify,cmds/weather.js,146,"{sky}, {temp} (feels {feels}), wind {wind} km/h · {wear}"
+weather.sky-clear,cmds/weather.js,67,clear
+weather.sky-mostly-clear,cmds/weather.js,67,mostly clear
+weather.sky-overcast,cmds/weather.js,67,overcast
+weather.sky-fog,cmds/weather.js,68,fog
+weather.sky-drizzle,cmds/weather.js,68,drizzle
+weather.sky-rain,cmds/weather.js,68,rain
+weather.sky-snow,cmds/weather.js,69,snow
+weather.sky-showers,cmds/weather.js,69,showers
+weather.sky-snow-showers,cmds/weather.js,69,snow showers
 weather.sky-thunderstorm,cmds/weather.js,70,thunderstorm
-weather.wear-t-shirt,cmds/weather.js,82,t-shirt
-weather.wear-hoodie,cmds/weather.js,82,hoodie
-weather.wear-jacket,cmds/weather.js,82,jacket
-weather.wear-jacket-hat,cmds/weather.js,82,real jacket + hat
-weather.wear-everything,cmds/weather.js,82,everything you own
-weather.wear-ski-suit,cmds/weather.js,82,ski suit. or just stay in
-weather.verdict-thunder,cmds/weather.js,86,thunder. the stairwell is a balcony too.
-weather.verdict-snow,cmds/weather.js,87,"snow: frozen fingers, very authentic."
-weather.verdict-rain,cmds/weather.js,88,"umbrella, or the covered corner."
-weather.verdict-wind,cmds/weather.js,89,hold onto your cigarette. and your hair.
-weather.verdict-freezing,cmds/weather.js,90,speedrun it.
-weather.verdict-hot,cmds/weather.js,91,"find shade. hydrate (coffee counts, apparently)."
-weather.verdict-perfect,cmds/weather.js,92,perfect balcony weather ✨
-weather.verdict-fine,cmds/weather.js,93,fine. go.
-help.news,cmds/news.js,44,what's new in this terminal
-news.title,cmds/news.js,39,release notes
-news.new,cmds/news.js,31,new
-news.new-label,cmds/news.js,53,new:
-news.details,cmds/news.js,53,type {cmd} for the details.
-news.older,cmds/news.js,41,older: {cmd}
-news.live-title,cmds/news.js,17,live updates + balcony weather
-news.live-date,cmds/news.js,17,Dec 17
-news.live.1,cmds/news.js,17,"chat, pokes and who-is-typing arrive instantly over one connection, no more checking every 2 seconds"
-news.live.2,cmds/news.js,17,"balcony forecast for the coming breaks: temperature, rain, wind, lighter difficulty, jacket advice, best break ⭐"
-news.live.3,cmds/news.js,17,the break-start notification now says what to wear
-news.live.4,cmds/news.js,17,this list. it shows up once when something is new
-news.pins-title,cmds/news.js,17,PINs
-news.pins-date,cmds/news.js,17,Dec 17
-news.pins.1,cmds/news.js,17,a new name asks for a 4-digit PIN; it logs you in anywhere. 5 wrong tries lock it for an hour
-news.pins.2,cmds/news.js,17,set a new PIN from a browser that is logged in (also how a forgotten one gets replaced)
-news.pins.3,cmds/news.js,17,logs you out in every browser at once
-news.pins.4,cmds/news.js,17,a name nobody used for 30 days is free again
-news.cloud-title,cmds/news.js,17,on the internet
-news.cloud-date,cmds/news.js,17,Dec 17
-news.cloud.1,cmds/news.js,17,"the terminal lives on Cloudflare now, for everyone, no laptop running serve.py"
-news.cloud.2,cmds/news.js,17,"this browser stays logged in, and nobody else can post as you"
-news.cloud.3,cmds/news.js,17,a one-time code to log in on another device
-news.cloud.4,cmds/news.js,17,"browser notifications for pokes, chat, who is going and break time"
+weather.wear-t-shirt,cmds/weather.js,83,t-shirt
+weather.wear-hoodie,cmds/weather.js,83,hoodie
+weather.wear-jacket,cmds/weather.js,83,jacket
+weather.wear-jacket-hat,cmds/weather.js,84,real jacket + hat
+weather.wear-everything,cmds/weather.js,84,everything you own
+weather.wear-ski-suit,cmds/weather.js,84,ski suit. or just stay in
+weather.verdict-thunder,cmds/weather.js,88,thunder. the stairwell is a balcony too.
+weather.verdict-snow,cmds/weather.js,89,"snow: frozen fingers, very authentic."
+weather.verdict-rain,cmds/weather.js,90,"umbrella, or the covered corner."
+weather.verdict-wind,cmds/weather.js,91,hold onto your cigarette. and your hair.
+weather.verdict-freezing,cmds/weather.js,92,speedrun it.
+weather.verdict-hot,cmds/weather.js,93,"find shade. hydrate (coffee counts, apparently)."
+weather.verdict-perfect,cmds/weather.js,94,perfect balcony weather ✨
+weather.verdict-fine,cmds/weather.js,95,fine. go.
+help.news,cmds/news.js,42,what's new in this terminal
+news.title,cmds/news.js,37,release notes
+news.new,cmds/news.js,29,new
+news.new-label,cmds/news.js,51,new:
+news.details,cmds/news.js,51,type {cmd} for the details.
+news.older,cmds/news.js,39,older: {cmd}
+news.live-title,cmds/news.js,14,live updates + balcony weather
+news.live-date,cmds/news.js,14,Dec 17
+news.live.1,cmds/news.js,14,"chat, pokes and who-is-typing arrive instantly over one connection, no more checking every 2 seconds"
+news.live.2,cmds/news.js,14,"balcony forecast for the coming breaks: temperature, rain, wind, lighter difficulty, jacket advice, best break ⭐"
+news.live.3,cmds/news.js,14,the break-start notification now says what to wear
+news.live.4,cmds/news.js,14,this list. it shows up once when something is new
+news.pins-title,cmds/news.js,15,PINs
+news.pins-date,cmds/news.js,15,Dec 17
+news.pins.1,cmds/news.js,15,a new name asks for a 4-digit PIN; it logs you in anywhere. 5 wrong tries lock it for an hour
+news.pins.2,cmds/news.js,15,set a new PIN from a browser that is logged in (also how a forgotten one gets replaced)
+news.pins.3,cmds/news.js,15,logs you out in every browser at once
+news.pins.4,cmds/news.js,15,a name nobody used for 30 days is free again
+news.cloud-title,cmds/news.js,16,on the internet
+news.cloud-date,cmds/news.js,16,Dec 17
+news.cloud.1,cmds/news.js,16,"the terminal lives on Cloudflare now, for everyone, no laptop running serve.py"
+news.cloud.2,cmds/news.js,16,"this browser stays logged in, and nobody else can post as you"
+news.cloud.3,cmds/news.js,16,a one-time code to log in on another device
+news.cloud.4,cmds/news.js,16,"browser notifications for pokes, chat, who is going and break time"

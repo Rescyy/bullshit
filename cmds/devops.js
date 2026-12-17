@@ -167,14 +167,13 @@
   SB.add('kubectl', args => {
     if (/^get (pods?|po)\b/.test(args)) {
       const row = (n, ready, s, cof) => `${esc(pad(n, 15))}${pad(ready, 7)}${pad(s, 11)}${cof}`;
-      // state: smoking, coding, pending or running, shown as kubectl.status-<state>
-      const pod = (n, state, k) => c(k, row(n, state === 'pending' ? '0/1' : '1/1', tr('kubectl.status-' + state), 1 + Math.floor(Math.random() * 4)));
+      const pod = (n, state, k) => c(k, row(n, state === 'kubectl.status-pending' ? '0/1' : '1/1', tr(state), 1 + Math.floor(Math.random() * 4)));
       const lines = [c('b', row(tr('kubectl.head-name'), tr('kubectl.head-ready'), tr('kubectl.head-status'), tr('kubectl.head-coffees')))];
       for (const p of people()) {
         const r = rsvp(p);
-        lines.push(r === 'yes' ? pod(p + '-7c9f', 'smoking', 'g') : r === 'no' ? pod(p + '-7c9f', 'coding', 'y') : pod(p + '-7c9f', 'pending', 'd'));
+        lines.push(r === 'yes' ? pod(p + '-7c9f', 'kubectl.status-smoking', 'g') : r === 'no' ? pod(p + '-7c9f', 'kubectl.status-coding', 'y') : pod(p + '-7c9f', 'kubectl.status-pending', 'd'));
       }
-      lines.push(st().going ? pod(me().slice(0, 9) + '-1100', 'running', 'g') : pod(me().slice(0, 9) + '-1100', 'pending', 'd'));
+      lines.push(st().going ? pod(me().slice(0, 9) + '-1100', 'kubectl.status-running', 'g') : pod(me().slice(0, 9) + '-1100', 'kubectl.status-pending', 'd'));
       return lines;
     }
     const m = args.match(/^scale\s+(?:deployments?\/)?(\S+)\s+--replicas[= ](\d+)/);
@@ -249,32 +248,32 @@
   // ---- man / vim / history ----
   SB.add('man', (args, ctx) => {
     if (!args) return [tr('man.which'), c('d', tr('man.example', { cmd: 'man smoke-break' }))];
-    const h = section => c('y', tr('man.section-' + section));  // name, synopsis, description, options, bugs, status, see-also
+    const h = key => c('y', tr(key));  // a section heading
     const indent = lines => lines.map(l => '       ' + l);
     const manual = tr('man.office-manual');
     if (/^(smoke-?break|smoke|break)$/.test(args)) return [
       c('b', `SMOKE-BREAK(11)        ${manual}`), '',
-      h('name'), ...indent([tr('man.smoke-name')]), '',
-      h('synopsis'), `       smoke-break ${people().map(p => `[--with ${esc(p)}]`).join(' ')} [--at 11:00]`, '',
-      h('description'), ...indent(L10n.list('man.smoke-desc')), '',
-      h('options'), ...indent(['--with NAME   ' + tr('man.smoke-with'), `--at TIME     ${SB.breaks.join(', ')}`, '--quick       ' + tr('man.smoke-quick')]), '',
-      h('bugs'), ...indent([tr('man.smoke-bugs')]), '',
-      h('see-also'), '       lighter(1), coffee(1), 11:00(7)',
+      h('man.section-name'), ...indent([tr('man.smoke-name')]), '',
+      h('man.section-synopsis'), `       smoke-break ${people().map(p => `[--with ${esc(p)}]`).join(' ')} [--at 11:00]`, '',
+      h('man.section-description'), ...indent(L10n.list('man.smoke-desc')), '',
+      h('man.section-options'), ...indent(['--with NAME   ' + tr('man.smoke-with'), `--at TIME     ${SB.breaks.join(', ')}`, '--quick       ' + tr('man.smoke-quick')]), '',
+      h('man.section-bugs'), ...indent([tr('man.smoke-bugs')]), '',
+      h('man.section-see-also'), '       lighter(1), coffee(1), 11:00(7)',
     ];
     if (/^11(:?00)?$/.test(args)) return [
       c('b', `11:00(7)               ${manual}`), '',
-      h('name'), ...indent([tr('man.1100-name')]), '',
-      h('description'), ...indent(L10n.list('man.1100-desc')), '',
-      h('status'), '       ' + c('o', tillNextBreak()), '',
-      h('see-also'), '       smoke-break(11)',
+      h('man.section-name'), ...indent([tr('man.1100-name')]), '',
+      h('man.section-description'), ...indent(L10n.list('man.1100-desc')), '',
+      h('man.section-status'), '       ' + c('o', tillNextBreak()), '',
+      h('man.section-see-also'), '       smoke-break(11)',
     ];
     const n = esc(raw(ctx).split(/\s+/)[0]);
     return [
       c('b', `${n.toUpperCase()}(1)        ${manual}`), '',
-      h('name'), ...indent([tr('man.any-name', { cmd: n })]), '',
-      h('synopsis'), `       ${n} [${tr('man.any-anything')}] [--please]`, '',
-      h('description'), ...indent([tr('man.any-desc-1'), tr('man.any-desc-2', { cmd: n })]), '',
-      h('bugs'), ...indent([tr('man.any-bugs')]),
+      h('man.section-name'), ...indent([tr('man.any-name', { cmd: n })]), '',
+      h('man.section-synopsis'), `       ${n} [${tr('man.any-anything')}] [--please]`, '',
+      h('man.section-description'), ...indent([tr('man.any-desc-1'), tr('man.any-desc-2', { cmd: n })]), '',
+      h('man.section-bugs'), ...indent([tr('man.any-bugs')]),
     ];
   }, { help: tr('help.man'), usage: 'man <cmd>', group, prefix: true });
 
@@ -412,8 +411,8 @@
     SB.print(c('d', tr('standup.start')));
     for (const who of new Set([...people(), me()])) {
       await SB.sleep(500);
-      const key = 'standup.update-' + who;  // a crew member's own update, when the strings have one
-      SB.print(`${c('c', esc(who))}: ${L10n.has(key) ? tr(key) : tr('standup.default')}`);
+      // a crew member's own update, when the strings have one
+      SB.print(`${c('c', esc(who))}: ${L10n.has('standup.update-' + who) ? tr('standup.update-' + who) : tr('standup.default')}`);
     }
     await SB.sleep(500);
     return [c('r', tr('standup.blockers'))];

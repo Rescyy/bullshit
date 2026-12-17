@@ -1,6 +1,6 @@
 // Release notes for the smoke-break terminal: `news` lists what changed, and the page says once when there is
 // something new since this browser last looked. Add a release at the top of NOTES; its id only has to be new.
-// Its title, date and items are news.<key>-title, news.<key>-date and news.<key>.1, .2, ... in i18n/strings.csv.
+// Its title, date and items live in i18n/strings.csv as news.<name>-title, news.<name>-date and news.<name>.1, .2, ...
 (() => {
   'use strict';
   const SB = window.SB;
@@ -8,15 +8,13 @@
   const { span, esc } = SB;
   const SEEN = 'sb-news-seen';
 
-  // id, the strings' key, and the command each item is about ('' for none), in the order of news.<key>.1, .2, ...
+  // the command each item is about ('' for none), in the order of the release's numbered strings
+  const note = (id, title, date, texts, cmds) => ({ id, title: tr(title), date: tr(date), items: cmds.map((cmd, i) => [cmd, texts[i] || '']) });
   const NOTES = [
-    ['2026-12-17-live', 'live', ['', 'weather', 'notify', 'news']],
-    ['2026-12-17-pins', 'pins', ['login', 'pin', 'logout', 'login']],
-    ['2026-12-17-cloud', 'cloud', ['', 'login', 'link', 'notify']],
-  ].map(([id, key, cmds]) => {
-    const texts = L10n.list('news.' + key);
-    return { id, date: tr('news.' + key + '-date'), title: tr('news.' + key + '-title'), items: cmds.map((cmd, i) => [cmd, texts[i] || '']) };
-  });
+    note('2026-12-17-live', 'news.live-title', 'news.live-date', L10n.list('news.live'), ['', 'weather', 'notify', 'news']),
+    note('2026-12-17-pins', 'news.pins-title', 'news.pins-date', L10n.list('news.pins'), ['login', 'pin', 'logout', 'login']),
+    note('2026-12-17-cloud', 'news.cloud-title', 'news.cloud-date', L10n.list('news.cloud'), ['', 'login', 'link', 'notify']),
+  ];
 
   const stored = () => { try { return localStorage.getItem(SEEN) || ''; } catch { return ''; } };
   const markSeen = () => { try { localStorage.setItem(SEEN, NOTES[0].id); } catch { } };

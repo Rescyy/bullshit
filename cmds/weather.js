@@ -63,11 +63,12 @@
   }
 
   // ---------- reading the sky ----------
-  function sky(code) {  // WMO weather codes -> icon and weather.sky-<kind>
-    const [icon, kind] = code === 0 ? ['☀️', 'clear'] : code <= 2 ? ['🌤', 'mostly-clear'] : code === 3 ? ['☁️', 'overcast']
-      : code <= 48 ? ['🌫', 'fog'] : code <= 57 ? ['🌦', 'drizzle'] : code <= 67 ? ['🌧', 'rain'] : code <= 77 ? ['🌨', 'snow']
-      : code <= 82 ? ['🌦', 'showers'] : code <= 86 ? ['🌨', 'snow-showers'] : ['⛈', 'thunderstorm'];
-    return [icon, tr('weather.sky-' + kind)];
+  function sky(code) {  // WMO weather codes -> icon and words
+    const [icon, key] = code === 0 ? ['☀️', 'weather.sky-clear'] : code <= 2 ? ['🌤', 'weather.sky-mostly-clear'] : code === 3 ? ['☁️', 'weather.sky-overcast']
+      : code <= 48 ? ['🌫', 'weather.sky-fog'] : code <= 57 ? ['🌦', 'weather.sky-drizzle'] : code <= 67 ? ['🌧', 'weather.sky-rain']
+      : code <= 77 ? ['🌨', 'weather.sky-snow'] : code <= 82 ? ['🌦', 'weather.sky-showers'] : code <= 86 ? ['🌨', 'weather.sky-snow-showers']
+      : ['⛈', 'weather.sky-thunderstorm'];
+    return [icon, tr(key)];
   }
   const isSnow = code => (code >= 71 && code <= 77) || code === 85 || code === 86;
   const ARROWS = ['↓', '↙', '←', '↖', '↑', '↗', '→', '↘'];  // where the wind blows to; Open-Meteo gives where it comes from
@@ -78,8 +79,9 @@
   const lighter = w => Math.max(0, Math.min(10, Math.round(w.gust / 6 + (w.rain > 0.2 ? 2 : 0) + (w.rainP >= 70 ? 1 : 0))));
   const bar = n => span(n >= 7 ? 'r' : n >= 4 ? 'y' : 'g', '▮'.repeat(n)) + span('d', '▯'.repeat(10 - n));
 
-  function jacket(feels) {  // weather.wear-<what>
-    return tr('weather.wear-' + (feels >= 22 ? 't-shirt' : feels >= 14 ? 'hoodie' : feels >= 6 ? 'jacket' : feels >= -3 ? 'jacket-hat' : feels >= -12 ? 'everything' : 'ski-suit'));
+  function jacket(feels) {
+    return tr(feels >= 22 ? 'weather.wear-t-shirt' : feels >= 14 ? 'weather.wear-hoodie' : feels >= 6 ? 'weather.wear-jacket'
+      : feels >= -3 ? 'weather.wear-jacket-hat' : feels >= -12 ? 'weather.wear-everything' : 'weather.wear-ski-suit');
   }
 
   function verdict(w) {
