@@ -1,0 +1,9 @@
+{
+  "name": "bullshit",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-11-01",
+  "assets": { "directory": ".", "run_worker_first": ["/api/*"] },
+  "vars": { "TZ_NAME": "Europe/Bucharest" },
+  "durable_objects": { "bindings": [{ "name": "SMOKE", "class_name": "Smoke" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Smoke"] }]
+}

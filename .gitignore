@@ -1,2 +1,5 @@
 smoke.db*
 __pycache__/
+.wrangler/
+node_modules/
+dist/
