@@ -263,10 +263,12 @@
     }
 
     // ---------- status bar ----------
-    let shownBreak = '';
+    let shownBreak = '', wasNow = null;
     function tickClock() {
       const b = nextBreak();
       $('clock').textContent = countdown(b);
+      if (b.now && wasNow === false && state.rsvp[state.me] !== 'no') notify(`🚬 ${b.label}. balcony. now.`, 'the break started', 'break');
+      wasNow = b.now;
       if (b.label === shownBreak) return;
       if (shownBreak && !state.online) { state.rsvp = {}; setGoing(false); renderCrew(); }
       shownBreak = b.label;
@@ -348,6 +350,23 @@
       }
     }
 
+    // ---------- browser notifications: only while the tab is in the background, and only after `notify` ----------
+    const canNotify = 'Notification' in window;
+    function notify(title, body, tag) {
+      if (!canNotify || Notification.permission !== 'granted' || stored('sb-notify') !== '1') return;
+      if (!document.hidden && document.hasFocus()) return;
+      try {
+        const n = new Notification(title, { body, tag, renotify: true });
+        n.onclick = () => { focus(); n.close(); };
+      } catch { }  // Android Chrome only allows notifications from a service worker
+    }
+    function notifyEvent(e) {
+      if (e.who === state.me) return;
+      if (e.kind === 'poke' && e.value === state.me) notify(`👉 ${e.who} poked you`, `${nextBreak().label}?`, 'poke');
+      else if (e.kind === 'say') notify(`💬 ${e.who}`, e.value, 'chat');
+      else if (e.kind === 'rsvp' && e.value === 'yes') notify(`🚬 ${e.who} is going`, `${nextBreak().label} break`, 'rsvp');
+    }
+
     // while the tab is hidden its title shows how many updates came in and the latest one; opening the tab clears them
     let missed = 0, latest = '';
     function eventText(e) {
@@ -372,6 +391,7 @@
         lastId = e.id;
         if (quiet) continue;
         printEvent(e);
+        notifyEvent(e);
         if (document.hidden && e.who !== state.me) { missed++; latest = eventText(e); }
       }
       updateTabTitle();
@@ -407,10 +427,37 @@
     // creates the user's row on the server the first time a name logs in. Every page load repeats it,
     // so a failed call is retried and people who logged in before the users table existed get a row too.
     // Returns the error message, or '' when it worked or there is nothing to do (offline or no name).
-    async function register() {
+    // On the Cloudflare server the login also gives this browser a session cookie that claims the name;
+    // a name claimed by another browser needs the code from `link` on that browser.
+    async function register(code) {
       if (!state.online || !state.me) return '';
-      try { await api('/api/login', { who: state.me }); return ''; }
+      try { await api('/api/login', code ? { who: state.me, code } : { who: state.me }); return ''; }
       catch (err) { return err.message; }
+    }
+
+    // logs in as name, asking for a link code when another browser has it; returns whether it worked
+    async function claim(name) {
+      const prev = state.me;
+      setMe(name);
+      let error = await register();
+      if (error === 'name taken') {
+        const code = (await ask(`<span class="c">${esc(name)}</span> is claimed by another browser. type the code from <span class="c">link</span> there <span class="d">(enter to cancel)</span>`)).trim();
+        error = code ? await register(code) : 'cancelled';
+      }
+      if (['name taken', 'bad code', 'cancelled'].includes(error)) {
+        setMe(prev);
+        print(`<span class="r">${error === 'bad code' ? 'wrong or expired code.' : `${esc(name)} stays theirs.`}</span>`);
+        return false;
+      }
+      if (error) print(`<span class="y">couldn't save you on the server (${esc(error)}). it retries when the page reloads.</span>`);
+      return true;
+    }
+
+    // on page load: renews the session; a stored name this browser no longer holds is dropped
+    async function registerOnLoad() {
+      if (await register() !== 'name taken') return;
+      print(`<span class="y">${esc(state.me)} is claimed by another browser now. <span class="c">login ${esc(state.me)}</span> with a code from <span class="c">link</span> there.</span>`);
+      setMe('');
     }
 
     // ---------- input: commands + SB.ask ----------
@@ -425,7 +472,7 @@
       for (let i = 0; i < 3 && !state.me; i++) {
         const a = (await ask(`who's this? <span class="d">(${state.people.map(esc).join(' / ')} / your name)</span>`)).trim().toLowerCase();
         if (!a) return '';
-        if (NAME.test(a)) { setMe(a); register(); }
+        if (NAME.test(a)) await claim(a);
         else print('<span class="r">letters, digits, - or _, max 16, starting with a letter.</span>');
       }
       return state.me;
@@ -615,12 +662,30 @@
     add(['no', 'n', 'nah'], decline, { group: G, help: 'regret' });
     add('login', async args => {
       if (!NAME.test(args)) return ['usage: <span class="c">login &lt;name&gt;</span> <span class="d">(letters, digits, - or _, max 16)</span>'];
-      setMe(args);
-      const error = await register();
-      const hi = `hi <span class="c">${esc(args)}</span> 👋`;
-      return error ? [hi, `<span class="y">couldn't save you on the server (${esc(error)}). it retries when the page reloads.</span>`] : [hi];
+      if (!await claim(args)) return [];
+      return [`hi <span class="c">${esc(args)}</span> 👋 <span class="d">this browser stays logged in.</span>`];
     }, { group: G, prefix: true, usage: 'login <name>', help: 'tell the terminal who you are' });
-    add('logout', () => { setMe(''); return ['logged out. you are a mysterious guest now.']; }, { group: G, hidden: true });
+    add('logout', async () => {
+      if (state.online) await api('/api/logout', {});
+      setMe('');
+      return ['logged out. you are a mysterious guest now.'];
+    }, { group: G, hidden: true });
+    add('link', async () => {
+      if (!state.online) return offline;
+      if (!state.me) return ['login first: <span class="c">login &lt;name&gt;</span>'];
+      const r = await api('/api/link', { who: state.me });
+      return [`code: <span class="g">${esc(r.code)}</span> <span class="d">(valid ${Math.round(r.expires_in / 60)} min, one use)</span>`,
+        `on the other device: <span class="c">login ${esc(state.me)}</span>, then type the code.`];
+    }, { group: G, help: 'a code to log in as you on another device' });
+    add('notify', async args => {
+      if (!canNotify) return ['<span class="y">this browser has no notifications. very focused of it.</span>'];
+      if (args === 'off') { try { localStorage.setItem('sb-notify', '0'); } catch { } return ['notifications off. you will miss things.']; }
+      if (args && args !== 'on') return ['usage: <span class="c">notify [on|off]</span>'];
+      const p = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+      if (p !== 'granted') return ['<span class="r">the browser said no.</span> allow notifications for this site (the icon left of the address), then try again.'];
+      try { localStorage.setItem('sb-notify', '1'); } catch { }
+      return ['<span class="g">✓ notifications on</span>', '<span class="d">pokes, chat and break time while this tab is in the background. keep the tab open.</span>'];
+    }, { group: G, prefix: true, usage: 'notify [on|off]', help: 'browser notifications for pokes, chat and breaks' });
     add('say', async (args, ctx) => {
       if (!ctx.rawArgs) return ['usage: <span class="c">say &lt;message&gt;</span>'];
       if (!state.online) return offline;
@@ -748,7 +813,7 @@
         if (!reduce) setInterval(drawWisps, 200);
         const problem = await connect(false);  // not quiet: prints what happened while the page was closed
         if (problem) print(span('y', problem));
-        register();
+        await registerOnLoad();
         ready = true; cmd.disabled = false; cmd.focus();
         return;
       }
@@ -760,7 +825,7 @@
       await step('checking calendar ', '✓ free (probably)');
       await step('locating lighter ', '✓ jacket, left pocket');
       const problem = await connect(true);
-      register();
+      await registerOnLoad();
       await step('connecting to balcony server ', problem || '✓ live · shared with everyone', state.online ? 'g' : 'y', 600);
       for (const p of state.people) {  // ponytail: one step per crew member, like summon
         const seen = state.online ? presenceText(p) : '';
@@ -776,6 +841,7 @@
       print('<span class="m">?</span> Will you attend? Type <span class="g">yes</span> or <span class="r">no</span>. Everything else: <span class="c">help</span>');
       const logins = state.people.map(p => span('c', `login ${esc(p)}`)).join(span('d', ' / '));
       if (!state.me) print(`${span('d', 'psst: ')}${logins}${span('d', ' so people know who you are.')}`);
+      if (canNotify && Notification.permission === 'default') print(`${span('d', 'psst: ')}${span('c', 'notify')}${span('d', ' to get pinged when someone pokes you.')}`);
       ready = true; cmd.disabled = false; cmd.focus();
     }
 
