@@ -1,14 +1,13 @@
 # Deploys the page and its API (worker/index.js) to Cloudflare Workers.
-# Pull requests only build (dry run); pushes to main deploy.
+# Open pull requests to main only build (dry run); merging one deploys. Direct pushes do nothing.
 # Repo secrets: CLOUDFLARE_API_TOKEN (Workers Scripts: Edit) and CLOUDFLARE_ACCOUNT_ID.
 # Optional lock: `npx wrangler secret put SMOKE_KEY`, then share the link as https://<site>/#k=<key>.
 name: Deploy to Cloudflare
 
 on:
-  push:
-    branches: [main]
   pull_request:
-  workflow_dispatch:
+    types: [opened, synchronize, reopened, closed]
+    branches: [main]
 
 concurrency:
   group: deploy-${{ github.ref }}
@@ -19,6 +18,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event.action != 'closed' || github.event.pull_request.merged
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +31,7 @@ jobs:
 
   deploy:
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event.pull_request.merged
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
