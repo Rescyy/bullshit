@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>~/smoke-break</title>
+  <style>
+    :root {
+      --bg: #0f1020; --win: rgba(22,23,38,.82); --fg: #c0caf5; --dim: #7f88ad;
+      --green: #9ece6a; --yellow: #e0af68; --red: #f7768e; --blue: #7aa2f7; --mag: #bb9af7; --cyan: #7dcfff; --orange: #ff9e64;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem 1rem;
+      background: var(--bg); color: var(--fg); overflow-x: hidden;
+      font: 14px/1.55 ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    }
+    main { width: min(860px, 100%); display: grid; gap: 1rem; }
+
+    .blob { position: fixed; z-index: -1; border-radius: 50%; filter: blur(80px); opacity: .42; animation: drift 18s ease-in-out infinite alternate; }
+    .b1 { width: 42vmax; height: 42vmax; background: var(--blue); top: -15vmax; left: -10vmax; }
+    .b2 { width: 42vmax; height: 42vmax; background: var(--mag); bottom: -20vmax; right: -10vmax; animation-delay: -6s; }
+    .b3 { width: 26vmax; height: 26vmax; background: var(--green); top: 35%; left: 40%; opacity: .2; animation-delay: -12s; }
+
+    .win {
+      height: min(620px, 78vh); display: flex; flex-direction: column; overflow: hidden;
+      background: var(--win); border: 1px solid rgba(255,255,255,.08); border-radius: 14px;
+      box-shadow: 0 30px 80px -20px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06);
+      backdrop-filter: blur(20px) saturate(1.4);
+      transition: transform .35s cubic-bezier(.3,1.4,.5,1), opacity .3s, box-shadow .6s;
+    }
+    .win.max { position: fixed; inset: .75rem; height: auto; z-index: 5; }
+    .win.min { transform: translateY(45vh) scale(.1); opacity: 0; pointer-events: none; }
+    .win.shake { animation: shake .5s; }
+    .win.going { box-shadow: 0 0 0 1px var(--green), 0 0 70px -10px var(--green), 0 30px 80px -20px rgba(0,0,0,.75); }
+
+    .bar { display: flex; align-items: center; padding: .7rem .9rem; border-bottom: 1px solid rgba(255,255,255,.06); color: var(--dim); font-size: 12px; }
+    .lights { display: flex; gap: .45rem; }
+    .lights button { width: 13px; height: 13px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+    .lights button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .lights .r { background: #ff5f57; } .lights .y { background: #febc2e; } .lights .g { background: #28c840; }
+    .bar .title { flex: 1; text-align: center; margin-right: 3.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .out { flex: 1; overflow-y: auto; padding: 1rem 1.1rem .25rem; white-space: pre-wrap; word-break: break-word; }
+    .out pre { margin: 0; font: inherit; }
+    .line { min-height: 1.55em; }
+    .hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 2.5rem; margin: .75rem 0 1rem; }
+    .out .banner {
+      line-height: 1; font-weight: 700;
+      background: linear-gradient(90deg, var(--orange), var(--red), var(--mag), var(--blue));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .cigart .f { color: #e0a060; } .cigart .p { color: #f2efe8; }
+    .cigart .e { color: var(--orange); animation: ember 1.2s ease-in-out infinite alternate; }
+    #wisps { color: var(--dim); }
+
+    .prompt { display: flex; align-items: center; gap: .6rem; padding: .25rem 1.1rem 1rem; }
+    .ps { color: var(--green); white-space: nowrap; }
+    .ps b { color: var(--blue); font-weight: 400; }
+    #cmd { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--fg); font: inherit; caret-color: var(--orange); }
+
+    .status { display: flex; flex-wrap: wrap; font-size: 12px; white-space: nowrap; background: rgba(0,0,0,.28); border-top: 1px solid rgba(255,255,255,.06); }
+    .status span { padding: .35rem .8rem; flex-shrink: 0; }
+    .status .mode { background: var(--orange); color: #1a1b26; font-weight: 700; transition: background .4s; }
+    .going .status .mode { background: var(--green); }
+    .status .net { color: var(--mag); }
+    .status .grow { flex: 1; padding: 0; }
+    .status .clock { color: var(--yellow); }
+    .status .crew { order: 1; flex: 1 1 100%; white-space: normal; color: var(--cyan); border-top: 1px solid rgba(255,255,255,.06); }
+
+    .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+    .chips button, .dock {
+      font: inherit; font-size: 13px; color: var(--fg); cursor: pointer;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
+      padding: .45rem .95rem; backdrop-filter: blur(10px); transition: background .2s, transform .15s;
+    }
+    .chips button::before { content: "$ "; color: var(--green); }
+    .chips button:hover, .dock:hover { background: rgba(255,255,255,.13); transform: translateY(-1px); }
+    .chips button:focus-visible, .dock:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+    .dock { position: fixed; bottom: 1.25rem; left: 50%; translate: -50% 0; font-size: 15px; padding: .65rem 1.2rem; animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
+
+    .g { color: var(--green); } .y { color: var(--yellow); } .r { color: var(--red); } .b { color: var(--blue); }
+    .m { color: var(--mag); } .c { color: var(--cyan); } .o { color: var(--orange); } .d { color: var(--dim); }
+
+    @keyframes drift { to { transform: translate(8vmax, 6vmax) scale(1.15); } }
+    @keyframes ember { to { color: #ffd000; text-shadow: 0 0 10px #ff6a00, 0 0 22px #ff2e63; } }
+    @keyframes pop { from { scale: .6; opacity: 0; } }
+    @keyframes shake {
+      20%, 60% { transform: translateX(-10px) rotate(-.6deg); }
+      40%, 80% { transform: translateX(10px) rotate(.6deg); }
+    }
+    @media (max-width: 600px) { .status .net { display: none; } .bar .title { margin-right: 0; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+  <main>
+    <section class="win" id="win" aria-label="Terminal">
+      <div class="bar">
+        <div class="lights">
+          <button class="r" id="close" type="button" aria-label="Close"></button>
+          <button class="y" id="minimise" type="button" aria-label="Minimise"></button>
+          <button class="g" id="maximise" type="button" aria-label="Maximise"></button>
+        </div>
+        <div class="title">~/smoke-break — summoning the crew — zsh</div>
+      </div>
+
+      <div class="out" id="out" role="log" aria-live="polite"></div>
+
+      <div class="prompt">
+        <label for="cmd" class="ps" id="ps"></label>
+        <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+      </div>
+
+      <div class="status">
+        <span class="mode" id="mode">SMOKE</span>
+        <span class="net" id="net">○ offline</span>
+        <span class="grow"></span>
+        <span class="clock" id="clock"></span>
+        <span class="crew" id="crew"></span>
+      </div>
+    </section>
+
+    <nav class="chips" aria-label="Quick commands">
+      <button type="button" data-cmd="yes">yes</button>
+      <button type="button" data-cmd="no">no</button>
+      <button type="button" data-cmd="swarm">swarm</button>
+      <button type="button" data-cmd="say 11:00?" id="sayChip">say 11:00?</button>
+      <button type="button" data-cmd="schedule">schedule</button>
+      <button type="button" data-cmd="summon">summon</button>
+      <button type="button" data-cmd="help">help</button>
+    </nav>
+  </main>
+
+  <button class="dock" id="dock" type="button" hidden>🚬 11:00?</button>
+
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const out = $('out'), cmd = $('cmd'), win = $('win');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pad = n => String(n).padStart(2, '0');
+    const span = (cls, html) => `<span class="${cls}">${html}</span>`;
+    const pick = a => a[Math.random() * a.length | 0];
+    const NAME = /^[a-z][a-z0-9_-]{0,15}$/;
+    const POLL_MS = 2000, TYPING_MS = 3000;
+    const TITLE = document.title;
+    const stored = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+
+    // people: the crew from the server's users table; this default only lasts until the first snapshot (or for good offline)
+    const state = { me: stored('sb-me'), going: false, online: false, rsvp: {}, presence: {}, events: [], people: ['victor', 'dan'] };
+    const psHtml = () => `${esc(state.me || 'guest')}@office <b>~/smoke-break</b> ❯`;
+    const promptLine = () => `<span class="ps">${psHtml()}</span> `;
+
+    // ---------- output helpers ----------
+    function print(html = '', cls = '') {
+      const d = document.createElement('div');
+      d.className = 'line ' + cls;
+      d.innerHTML = html;
+      out.append(d);
+      out.scrollTop = out.scrollHeight;
+      return d;
+    }
+
+    async function typeInto(el, text) {
+      for (const ch of text) { el.textContent += ch; await sleep(30 + Math.random() * 45); }
+    }
+
+    async function step(label, result, cls = 'g', ms = 700) {
+      const line = print(`<span class="d">▸</span> ${label.padEnd(36, '.')} `);
+      const sp = document.createElement('span');
+      sp.className = 'y'; sp.setAttribute('aria-hidden', 'true');
+      line.append(sp);
+      const frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+      let i = 0;
+      const t = setInterval(() => sp.textContent = frames[i++ % frames.length], 80);
+      await sleep(ms);
+      clearInterval(t);
+      sp.removeAttribute('aria-hidden'); sp.className = cls; sp.textContent = result;
+      out.scrollTop = out.scrollHeight;
+    }
+
+    async function progress(label) {
+      const line = print(label + ' ');
+      const bar = document.createElement('span');
+      bar.className = 'r'; bar.setAttribute('aria-hidden', 'true');
+      line.append(bar);
+      for (let n = 0; n <= 20; n++) { bar.textContent = `[${'█'.repeat(n)}${'░'.repeat(20 - n)}] ${n * 5}%`; await sleep(60); }
+      line.append(' done');
+    }
+
+    function shake() { win.classList.remove('shake'); void win.offsetWidth; win.classList.add('shake'); }
+
+    // ---------- break schedule (the server sends its list and length, so both stay in sync) ----------
+    let BREAKS = ['11:00', '13:00', '16:00', '18:00'];
+    let BREAK_MIN = 15;
+
+    function slotStart(label, base, day = 0) {
+      const [h, m] = label.split(':').map(Number);
+      const d = new Date(base);
+      d.setDate(d.getDate() + day);
+      d.setHours(h, m, 0, 0);
+      return d;
+    }
+
+    function nextBreak(now = new Date()) {
+      for (const day of [0, 1]) for (const label of BREAKS) {
+        const start = slotStart(label, now, day), end = new Date(start.getTime() + BREAK_MIN * 60000);
+        if (now < end) return { label, start, end, now: now >= start, tomorrow: day === 1 };
+      }
+    }
+
+    function countdown(b = nextBreak()) {
+      if (b.now) return `NOW. GO 🏃 · ${b.label}`;
+      const s = Math.floor((b.start - Date.now()) / 1000);
+      return `T-${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)} → ${b.label}`;
+    }
+
+    // ---------- ascii hero: next break time + smoking cigarette ----------
+    const FONT = {
+      '0': [' ████ ', '██  ██', '██  ██', '██  ██', ' ████ '],
+      '1': [' ██ ', '███ ', ' ██ ', ' ██ ', '████'],
+      '2': [' ████ ', '    ██', '  ███ ', ' ██   ', '██████'],
+      '3': ['█████ ', '    ██', ' ████ ', '    ██', '█████ '],
+      '4': ['██  ██', '██  ██', '██████', '    ██', '    ██'],
+      '5': ['██████', '██    ', '█████ ', '    ██', '█████ '],
+      '6': [' ████ ', '██    ', '█████ ', '██  ██', ' ████ '],
+      '7': ['██████', '    ██', '   ██ ', '  ██  ', '  ██  '],
+      '8': [' ████ ', '██  ██', ' ████ ', '██  ██', ' ████ '],
+      '9': [' ████ ', '██  ██', ' █████', '    ██', ' ████ '],
+      ':': ['    ', ' ██ ', '    ', ' ██ ', '    ']
+    };
+    const bigText = s => [0, 1, 2, 3, 4].map(r => [...s].map(ch => FONT[ch][r]).join(' ')).join('\n');
+    const EMBER = 20, WIDTH = 28, ROWS = 5, CH = "()~°.∘'`";
+    const rows = Array.from({ length: ROWS }, () => []);
+    let boost = 0;
+
+    function hero() {
+      const h = print('', 'hero');
+      h.setAttribute('aria-hidden', 'true');
+      h.innerHTML = `<pre class="banner" id="banner">${bigText(nextBreak().label)}</pre><div class="cigart"><pre id="wisps"></pre><pre><span class="f">▐████</span><span class="p">███████████████</span><span class="e">▓</span></pre></div>`;
+      drawWisps();
+      if (!reduce) setInterval(drawWisps, 200);
+    }
+
+    function drawWisps() {
+      const el = $('wisps');
+      if (!el) return;
+      rows.shift();
+      rows.forEach(r => r.forEach(p => p.x = Math.min(WIDTH - 1, Math.max(0, p.x + (Math.random() * 3 | 0) - 1))));
+      const big = boost > 0 && boost--;
+      const n = big ? 3 + (Math.random() * 3 | 0) : (Math.random() < .75 ? 1 : 0);
+      rows.push(Array.from({ length: n }, () => ({ x: EMBER + (Math.random() * (big ? 7 : 2) | 0) - (big ? 3 : 0), ch: CH[Math.random() * CH.length | 0] })));
+      el.innerHTML = rows.map((r, i) => {
+        const line = Array(WIDTH).fill(' ');
+        r.forEach(p => line[p.x] = p.ch);
+        return `<span style="opacity:${(.2 + .8 * i / (ROWS - 1)).toFixed(2)}">${esc(line.join(''))}</span>`;
+      }).join('\n');
+    }
+
+    // ---------- status bar ----------
+    let shownBreak = '';
+    function tickClock() {
+      const b = nextBreak();
+      $('clock').textContent = countdown(b);
+      if (b.label === shownBreak) return;
+      if (shownBreak && !state.online) { state.rsvp = {}; setGoing(false); renderCrew(); }
+      shownBreak = b.label;
+      if ($('banner')) $('banner').textContent = bigText(b.label);
+      $('sayChip').dataset.cmd = `say ${b.label}?`;
+      $('sayChip').textContent = `say ${b.label}?`;
+      $('dock').textContent = `🚬 ${b.label}?`;
+    }
+    setInterval(tickClock, 1000);
+
+    const rsvpLabel = p => state.rsvp[p] === 'yes' ? '✓ going' : state.rsvp[p] === 'no' ? '✗ nope' : null;
+
+    // what each person's page reported on its last check-in (see presenceQuery)
+    const DOING = {
+      lighter: 'looking for the lighter', vim: 'stuck in vim', quiz: 'taking the quiz', guess: 'guessing when dan shows up',
+      slots: 'gambling 🎰', rps: 'playing rock paper scissors', '8ball': 'consulting the 8-ball', roll: 'rolling dice',
+      matrix: 'in the matrix', swarm: 'SWARMING', party: 'partying 🪩', fireworks: 'launching fireworks', snow: 'making it snow',
+      ssh: 'ssh-ed into the balcony', deploy: 'deploying to the balcony', jira: 'in jira (send help)', standup: 'in a standup',
+      npm: 'installing a lighter', top: 'watching processes', sudo: 'trying sudo (denied)', yes: 'saying yes', no: 'saying no (shame)',
+      say: 'just said something', poke: 'poking someone', summon: 'summoning everyone', cough: 'coughing', excuse: 'writing an excuse',
+      schedule: 'checking the schedule', theme: 'redecorating', login: 'just arrived 👋', status: 'checking who is going',
+      help: 'reading the manual', chat: 'reading the chat', git: 'fighting git'
+    };
+    const since = s => s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`;
+    // a visible tab checks in every poll; browsers throttle hidden tabs' timers to about once a minute
+    const HERE_S = 4 * POLL_MS / 1000, AWAY_S = 90;
+    const isHere = x => x && x.ago <= (x.away ? AWAY_S : HERE_S);
+    function presenceText(p) {
+      const x = state.presence[p];
+      if (!x) return 'not seen yet';
+      if (!isHere(x)) return `seen ${since(x.ago)}`;
+      if (x.doing) return Object.hasOwn(DOING, x.doing) ? DOING[x.doing] : `running ${x.doing}`;
+      if (x.typing) return 'typing…';
+      return x.away ? 'away (other tab)' : 'online';
+    }
+    const rsvpMark = p => state.rsvp[p] === 'yes' ? ' ✓' : state.rsvp[p] === 'no' ? ' ✗' : '';
+    function renderCrew() {
+      const others = Object.keys(state.presence).filter(p => isHere(state.presence[p]));
+      const names = [...new Set([...state.people, ...(state.me ? [state.me] : []), ...others])];
+      $('crew').textContent = names.map(p => state.online ? `${p}${rsvpMark(p)}: ${presenceText(p)}` : `${p}: ${rsvpLabel(p) || '?'}`).join(' · ');
+    }
+
+    function setGoing(on) {
+      state.going = on;
+      win.classList.toggle('going', on);
+      $('mode').textContent = on ? 'GOING ✓' : 'SMOKE';
+    }
+
+    function setMe(name) {
+      state.me = name;
+      try { name ? localStorage.setItem('sb-me', name) : localStorage.removeItem('sb-me'); } catch { }
+      $('ps').innerHTML = psHtml();
+      setGoing(state.rsvp[name] === 'yes');
+    }
+
+    // ---------- shared server (serve.py): rsvp, chat, pokes ----------
+    let lastId = 0;
+    const API_KEY = new URLSearchParams(location.hash.slice(1)).get('k') || '';  // only checked when serve.py runs with SMOKE_KEY
+    async function api(path, body) {
+      const headers = { 'X-Smoke-Key': API_KEY };
+      const r = await fetch(path, body
+        ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+        : { cache: 'no-store', headers });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || 'HTTP ' + r.status);
+      return data;
+    }
+
+    function timeOf(e) { const d = new Date(e.at * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+
+    function printEvent(e) {
+      const who = `<span class="c">${esc(e.who)}</span>`, t = `<span class="d">${timeOf(e)}</span>`;
+      if (e.kind === 'say') print(`${t} ${who}: ${esc(e.value)}`);
+      else if (e.kind === 'rsvp') print(e.value === 'yes' ? `${t} <span class="g">✓</span> ${who} is going` : `${t} <span class="r">✗</span> ${who} said no <span class="d">(shame)</span>`);
+      else if (e.kind === 'poke') {
+        const mine = e.value === state.me;
+        print(`${t} 👉 ${who} poked <span class="${mine ? 'o' : 'c'}">${esc(e.value)}</span>${mine ? ` <span class="o">← you. ${nextBreak().label}.</span>` : ''}`);
+        if (mine && e.who !== state.me) shake();
+      }
+    }
+
+    // while the tab is hidden its title shows how many updates came in and the latest one; opening the tab clears them
+    let missed = 0, latest = '';
+    function eventText(e) {
+      if (e.kind === 'say') return `${e.who}: ${e.value}`;
+      if (e.kind === 'poke') return `${e.who} poked ${e.value === state.me ? 'you' : e.value}`;
+      return `${e.who} ${e.value === 'yes' ? 'is going' : 'said no'}`;
+    }
+    function updateTabTitle() {
+      if (!document.hidden) missed = 0;
+      document.title = missed ? `(${missed}) ${latest}` : document.hidden ? `smoke break: ${nextBreak().label}?` : TITLE;
+    }
+
+    function applyState(s, quiet = false) {
+      if (Array.isArray(s.breaks) && s.breaks.length && s.breaks.every(b => /^\d\d:\d\d$/.test(b))) BREAKS = s.breaks;
+      if (Number.isInteger(s.break_minutes) && s.break_minutes > 0) BREAK_MIN = s.break_minutes;
+      if (Array.isArray(s.people) && s.people.length) state.people = s.people;
+      state.rsvp = s.rsvp || {};
+      state.presence = s.presence || {};
+      state.events = s.events || [];
+      for (const e of state.events) {
+        if (e.id <= lastId) continue;
+        lastId = e.id;
+        if (quiet) continue;
+        printEvent(e);
+        if (document.hidden && e.who !== state.me) { missed++; latest = eventText(e); }
+      }
+      updateTabTitle();
+      if (state.me) setGoing(state.rsvp[state.me] === 'yes');
+      renderCrew();
+    }
+
+    // every check-in tells the server who we are, whether we're typing and which command is running (its name only)
+    let lastKey = 0, lastCmdEnd = 0, currentCmd = '';
+    function presenceQuery() {
+      if (!state.me) return '';
+      const typing = cmd.value.trim() && Date.now() - lastKey < TYPING_MS;
+      const doing = busy ? currentCmd : !typing && Date.now() - lastCmdEnd < 5000 ? currentCmd : '';
+      const q = new URLSearchParams({ who: state.me });
+      if (typing) q.set('typing', '1');
+      if (doing) q.set('doing', doing);
+      if (document.hidden) q.set('away', '1');
+      return '?' + q;
+    }
+
+    async function sync() {
+      try {
+        applyState(await api('/api/state' + presenceQuery()));
+        $('net').textContent = '● live';
+      } catch {
+        // without this, the last snapshot would keep showing everyone as online
+        $('net').textContent = '○ reconnecting';
+        state.presence = {};
+        renderCrew();
+      }
+    }
+
+    // creates the user's row on the server the first time a name logs in. Every page load repeats it,
+    // so a failed call is retried and people who logged in before the users table existed get a row too.
+    // Returns the error message, or '' when it worked or there is nothing to do (offline or no name).
+    async function register() {
+      if (!state.online || !state.me) return '';
+      try { await api('/api/login', { who: state.me }); return ''; }
+      catch (err) { return err.message; }
+    }
+
+    // ---------- input: commands + SB.ask ----------
+    let asking = null;
+    function ask(question) {
+      print(`<span class="m">?</span> ${question}`);
+      cmd.disabled = false; cmd.focus();
+      return new Promise(res => asking = res);
+    }
+
+    async function ensureMe() {
+      for (let i = 0; i < 3 && !state.me; i++) {
+        const a = (await ask(`who's this? <span class="d">(${state.people.map(esc).join(' / ')} / your name)</span>`)).trim().toLowerCase();
+        if (!a) return '';
+        if (NAME.test(a)) { setMe(a); register(); }
+        else print('<span class="r">letters, digits, - or _, max 16, starting with a letter.</span>');
+      }
+      return state.me;
+    }
+
+    const registry = [], groups = [];
+    function add(names, fn, opts = {}) {
+      const free = [].concat(names).map(n => n.toLowerCase()).filter(n => {
+        const taken = registry.some(c => c.names.includes(n));
+        if (taken) console.warn(`smoke-break: command "${n}" already registered, skipped`);
+        return !taken;
+      });
+      if (!free.length) return;
+      const group = opts.group || 'misc';
+      if (!groups.includes(group)) groups.push(group);
+      registry.push({ ...opts, names: free, fn, group });
+    }
+
+    function lookup(v) {
+      const exact = registry.find(c => c.names.includes(v));
+      if (exact) return { c: exact, name: v };
+      let best = null;
+      for (const c of registry) if (c.prefix) for (const n of c.names)
+        if (v.startsWith(n + ' ') && (!best || n.length > best.name.length)) best = { c, name: n };
+      return best;
+    }
+
+    function distance(a, b) {
+      const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= b.length; j++) d[0][j] = j;
+      for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      return d[a.length][b.length];
+    }
+
+    function notFound(v) {
+      const word = v.split(' ')[0];
+      const all = registry.filter(c => !c.hidden).flatMap(c => c.names);
+      const near = all.map(n => [n, distance(word, n)]).sort((a, b) => a[1] - b[1])[0];
+      return [`zsh: command not found: ${esc(word)}`,
+        near && near[1] <= 2 ? `did you mean <span class="g">${esc(near[0])}</span>?` : 'did you mean <span class="g">yes</span>?'];
+    }
+
+    function dispatch(v, raw) {
+      currentCmd = '';
+      if (/\b(async|await)\b/.test(v)) return ['<span class="r">error CF0001:</span> async/await is banned in this codebase. blocking review rejection.', '<span class="d">(this page uses it anyway. don\'t tell anyone.)</span>'];
+      const hit = lookup(v);
+      if (!hit) return state.people.includes(v) ? profile(v) : notFound(v);  // a crew member's name shows their profile
+      currentCmd = hit.c.names[0];
+      const rawLine = raw.trim().replace(/\s+/g, ' ');
+      return hit.c.fn(v.slice(hit.name.length).trim(), { input: v, rawArgs: rawLine.slice(hit.name.length).trim() });
+    }
+
+    let ready = false, busy = false;
+    async function run(raw) {
+      if (!ready || busy) return;
+      const v = raw.trim().replace(/\s+/g, ' ').toLowerCase();
+      print(promptLine() + esc(raw));
+      if (!v) return;
+      busy = true; cmd.disabled = true;
+      try {
+        const pending = dispatch(v, raw);
+        if (state.online) sync();
+        const res = await pending;
+        if (Array.isArray(res)) res.forEach(l => print(l));
+      } catch (err) {
+        print(`<span class="r">segfault (core dumped):</span> ${esc(err.message || err)}`);
+      } finally {
+        busy = false; asking = null; lastCmdEnd = Date.now(); cmd.disabled = false; cmd.focus();
+      }
+    }
+
+    cmd.addEventListener('input', () => {
+      const wasIdle = Date.now() - lastKey > TYPING_MS;
+      lastKey = Date.now();
+      if (wasIdle && state.online) sync();
+    });
+
+    const hist = [];
+    let hi = 0;
+    cmd.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const v = cmd.value;
+        cmd.value = '';
+        if (asking) { const r = asking; asking = null; print(`<span class="d">›</span> ${esc(v)}`); cmd.disabled = true; r(v); return; }
+        if (v.trim()) hist.push(v);
+        hi = hist.length;
+        run(v);
+      }
+      else if (e.key === 'Escape' && asking) { const r = asking; asking = null; cmd.value = ''; cmd.disabled = true; r(''); }
+      else if (e.key === 'ArrowUp' && hi > 0) { e.preventDefault(); cmd.value = hist[--hi]; }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hi + 1, hist.length); cmd.value = hist[hi] || ''; }
+      else if (e.key === 'Tab') {
+        const typed = cmd.value.trim().toLowerCase();
+        // usage text stops at its first placeholder or alternative: 'npm install <pkg>', 'vim [file]', 'jira board | create'
+        const names = registry.filter(c => !c.hidden).map(c => (c.usage || c.names[0]).split(/ [<[|]/)[0]);
+        const match = typed && names.find(n => n.startsWith(typed) && n !== typed);
+        if (match) { e.preventDefault(); cmd.value = match + (registry.find(c => c.names[0] === match)?.prefix ? ' ' : ''); }
+      }
+    });
+    win.addEventListener('click', e => { if (!e.target.closest('button') && !getSelection().toString()) cmd.focus(); });
+    document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => run(b.dataset.cmd)));
+
+    // ---------- window chrome ----------
+    function noExit() { shake(); return [`<span class="o">there is no exit. only ${BREAKS.join(', ')}.</span>`]; }
+    $('close').addEventListener('click', () => noExit().forEach(l => print(l)));
+    $('maximise').addEventListener('click', () => win.classList.toggle('max'));
+    $('minimise').addEventListener('click', () => { win.classList.add('min'); $('dock').hidden = false; $('dock').focus(); });
+    $('dock').addEventListener('click', () => { win.classList.remove('min'); $('dock').hidden = true; cmd.focus(); });
+    document.addEventListener('visibilitychange', updateTabTitle);
+
+    // ---------- core commands ----------
+    const excuses = [
+      'Waiting for the build to finish.',
+      'Investigating a smoke test failure.',
+      'Syncing with the outdoors.',
+      'Debugging in production (the balcony).',
+      'Clearing my cache. And my lungs. Mostly the cache.',
+      'Pair programming with the wind.',
+      "Checking if it's DNS. It's always DNS.",
+      'Cooling down the CPU (mine).',
+      'Rebasing my mood onto develop.',
+      'Load testing the elevator.',
+      'Manually deploying myself to the street.',
+      'Victor said it was a meeting. Dan confirmed.',
+      'Grisha needed a second pair of eyes. Outside.'
+    ];
+    let lastExcuse = -1, noCount = 0;
+    const offline = ['<span class="y">offline:</span> run <span class="c">python serve.py</span> so this reaches everyone'];
+
+    async function rsvp(answer) {
+      if (state.online) applyState(await api('/api/rsvp', { who: state.me, answer }));
+      else { state.rsvp[state.me] = answer; renderCrew(); }
+      setGoing(answer === 'yes');
+    }
+
+    async function accept() {
+      if (!await ensureMe()) return ['<span class="d">anonymous yes noted. nobody believes it.</span>'];
+      if (state.going) return ['<span class="d">you already said yes. the balcony heard you.</span>'];
+      const b = nextBreak();
+      await step(`merging PR #${b.label.replace(':', '')} "${state.me} joins the ${b.label} break" `, '✓ merged');
+      await rsvp('yes');
+      boost = 12;
+      return ['  <span class="d">1 approval · 0 comments · CI: lungs passing (barely)</span>',
+        `  <span class="g">${b.now ? "it's happening right now. GO 🏃" : `see you outside at ${b.label}${b.tomorrow ? ' tomorrow' : ''} 😎`}</span>`];
+    }
+
+    const noSteps = [
+      async () => { await progress('notifying your manager'); return ['<span class="d">just kidding. but we will remember this.</span>']; },
+      async () => { await step('opening ticket VENTURE-NOPE ', '✓ created · priority: Blocker', 'r', 900); return []; },
+      () => ['<span class="r">git blame</span> says this is entirely your fault.'],
+      async () => { print('fine. <span class="y">auto-correcting "no" → "yes"</span>'); await sleep(600); return accept(); }
+    ];
+    async function decline() {
+      if (await ensureMe() && state.rsvp[state.me] !== 'no') await rsvp('no');
+      // the jokes cycle, so a "no" after the auto-correct to "yes" counts again
+      return noSteps[noCount++ % noSteps.length]();
+    }
+
+    const LIGHTERS = { victor: 'yes, the good one', dan: 'claims to have one' };
+    function profile(p) {
+      const r = rsvpLabel(p);
+      return [
+        `<span class="c">${esc(p)}</span>`,
+        `  rsvp      ${r ? `<span class="${state.rsvp[p] === 'yes' ? 'g' : 'r'}">${r}</span>` : '<span class="y">? thinking about it</span>'}`,
+        `  status    ${state.online ? esc(presenceText(p)) : '<span class="d">unknown (offline)</span>'}`,
+        `  lighter   ${Object.hasOwn(LIGHTERS, p) ? LIGHTERS[p] : 'unknown. bring a spare.'}`,
+        `  excuse    "${pick(excuses)}"`,
+        `  <span class="d">try: poke ${esc(p)}</span>`
+      ];
+    }
+
+    const G = 'smoke break';
+    add('help', () => {
+      const lines = [];
+      for (const g of groups) {
+        const list = registry.filter(c => c.group === g && c.help && !c.hidden);
+        if (!list.length) continue;
+        lines.push('', `<span class="m">── ${esc(g)} ──</span>`);
+        list.forEach(c => lines.push(`<span class="c">${esc((c.usage || c.names[0]).padEnd(24))}</span>${esc(c.help)}`));
+      }
+      lines.push('', `<span class="d">type a crew member's name (${state.people.map(esc).join(', ')}) for their profile.</span>`);
+      lines.push('<span class="d">↑/↓ history · tab completes · plus hidden ones: try what you would try in a real terminal.</span>');
+      return lines;
+    }, { group: G, help: 'this list' });
+    add(['yes', 'y', 'accept', 'ok'], accept, { group: G, help: 'RSVP yes to the next break' });
+    add(['no', 'n', 'nah'], decline, { group: G, help: 'regret' });
+    add('login', async args => {
+      if (!NAME.test(args)) return ['usage: <span class="c">login &lt;name&gt;</span> <span class="d">(letters, digits, - or _, max 16)</span>'];
+      setMe(args);
+      const error = await register();
+      const hi = `hi <span class="c">${esc(args)}</span> 👋`;
+      return error ? [hi, `<span class="y">couldn't save you on the server (${esc(error)}). it retries when the page reloads.</span>`] : [hi];
+    }, { group: G, prefix: true, usage: 'login <name>', help: 'tell the terminal who you are' });
+    add('logout', () => { setMe(''); return ['logged out. you are a mysterious guest now.']; }, { group: G, hidden: true });
+    add('say', async (args, ctx) => {
+      if (!ctx.rawArgs) return ['usage: <span class="c">say &lt;message&gt;</span>'];
+      if (!state.online) return offline;
+      if (!await ensureMe()) return [];
+      applyState(await api('/api/say', { who: state.me, text: ctx.rawArgs }));
+    }, { group: G, prefix: true, usage: 'say <message>', help: 'message everyone who has this page open' });
+    add('chat', () => {
+      const said = state.events.filter(e => e.kind === 'say').slice(-10);
+      if (!state.online) return offline;
+      if (!said.length) return [`<span class="d">silence. be the first: say ${nextBreak().label}?</span>`];
+      said.forEach(printEvent);
+    }, { group: G, help: 'last 10 messages' });
+    add('poke', async args => {
+      if (!NAME.test(args)) return ['usage: <span class="c">poke &lt;name&gt;</span> e.g. poke dan'];
+      if (!state.online) return [`you poke the air in ${esc(args)}'s general direction. ${offline[0]}`];
+      if (!await ensureMe()) return [];
+      applyState(await api('/api/poke', { who: state.me, to: args }));
+    }, { group: G, prefix: true, usage: 'poke <name>', help: "poke someone: their window shakes" });
+    add('summon', async () => {
+      // ponytail: one step and one poke per crew member; fine for an office crew, slow past ~10 people
+      const crew = state.people;
+      for (const p of crew) await step(`summoning ${esc(p)} `, rsvpLabel(p) || '📡 signal sent', state.rsvp[p] === 'no' ? 'r' : 'g', 800);
+      boost = 8;
+      if (state.online && await ensureMe())
+        for (const p of crew) if (p !== state.me) applyState(await api('/api/poke', { who: state.me, to: p }));
+      return ['<span class="d">the summoning circle is complete.</span>'];
+    }, { group: G, help: 'summon the whole crew (pokes them)' });
+    add(['status', 'who'], () => {
+      const names = [...new Set([...state.people, ...Object.keys(state.rsvp), ...Object.keys(state.presence)])];
+      return names.map(p => {
+        const answer = state.rsvp[p] === 'yes' ? '<span class="g">✓ going    </span>' : state.rsvp[p] === 'no' ? '<span class="r">✗ said no  </span>' : '<span class="y">? undecided</span>';
+        const seen = state.online ? ` <span class="c">${esc(presenceText(p))}</span>` : '';
+        return `${esc(p.padEnd(10))}${answer}${seen}${p === state.me ? ' <span class="d">(you)</span>' : ''}`;
+      }).concat(state.online ? [] : ['<span class="d">(local only, nobody else sees this)</span>']);
+    }, { group: G, help: 'who is going, and what everyone is up to right now' });
+    add('excuse', () => {
+      let i;
+      do { i = Math.random() * excuses.length | 0; } while (i === lastExcuse);
+      lastExcuse = i;
+      return [`📝 <span class="y">"${excuses[i]}"</span>`];
+    }, { group: G, help: 'an excuse for your PM' });
+    add(['time', 'date'], () => [countdown()], { group: G, help: 'how long until the next break' });
+    add(['schedule', 'breaks'], () => {
+      const now = new Date(), next = nextBreak(now);
+      const going = Object.keys(state.rsvp).filter(p => state.rsvp[p] === 'yes');
+      return BREAKS.map(label => {
+        const start = slotStart(label, now), end = new Date(start.getTime() + BREAK_MIN * 60000);
+        const status = now >= end ? '<span class="d">✓ done</span>'
+          : now >= start ? '<span class="g">▶ now. go.</span>'
+          : label === next.label ? `<span class="y">⏳ next · ${countdown(next).split(' → ')[0]}</span>`
+          : '<span class="d">later</span>';
+        return `🚬 <span class="c">${label}</span>   ${status}`;
+      }).concat(['', `going to ${next.label}${next.tomorrow ? ' tomorrow' : ''}: ${going.length ? going.map(esc).join(', ') : '<span class="d">nobody yet. type yes.</span>'}`]);
+    }, { group: G, help: "today's breaks and who is going to the next one" });
+    add('cough', () => { boost = 10; return ['*cough* *cough* 🫁']; }, { group: G, help: 'you know what it does' });
+    add(['clear', 'cls'], () => { out.innerHTML = ''; }, { group: G, help: 'clean slate' });
+
+    const H = 'hidden';
+    add('sudo', async () => {
+      const line = print(`[sudo] password for ${esc(state.me || 'guest')}: `);
+      for (let i = 0; i < 8; i++) { line.append('*'); await sleep(90); }
+      return [`${esc(state.me || 'guest')} is not in the sudoers file. <span class="r">this incident will be reported to the balcony.</span>`];
+    }, { group: H, hidden: true, prefix: true });
+    add('git', args => /push.*(-f|--force)/.test(args) ? ['<span class="r">✗ blocked by hook:</span> force-push is not allowed. neither is skipping 11:00.']
+      : args === 'status' ? ['On branch smoke-break', "Your lungs are 3 commits behind 'origin/healthy'.", '', 'nothing to commit, working tree clean <span class="d">(unlike the ashtray)</span>']
+      : args.startsWith('blame') ? ['every single line: <span class="y">you</span>, 11:00']
+      : [`git: '${esc(args)}' is not a git command. try going outside.`], { group: H, hidden: true, prefix: true });
+    add('rm', () => ["rm: cannot remove '/balcony': it's load-bearing"], { group: H, hidden: true, prefix: true });
+    add('cat', args => args === 'excuses.txt' ? excuses.map((e, i) => `<span class="d">${String(i + 1).padStart(2)}</span>  ${e}`)
+      : [`cat: ${esc(args)}: no such file. try <span class="c">cat excuses.txt</span>`], { group: H, hidden: true, prefix: true });
+    add('cd', () => ['cd: permission denied. the only directory that matters is outside.'], { group: H, hidden: true, prefix: true });
+    add('echo', (args, ctx) => [esc(ctx.rawArgs)], { group: H, hidden: true, prefix: true });
+    add(['exit', 'quit'], noExit, { group: H, hidden: true });
+    add('coffee', () => ['<span class="r">418</span> I\'m a teapot. go outside instead.'], { group: H, hidden: true });
+    add(['hello', 'hi', 'zdarova', 'salut'], () => ['zdarova 👋 now type <span class="g">yes</span>'], { group: H, hidden: true });
+    add('ls', () => ['<span class="b">cigs/</span>  lighter  excuses.txt  <span class="b">.secret_stash/</span>'], { group: H, hidden: true });
+    add('pwd', () => ['/home/smoke-break <span class="d">(spiritually: /balcony)</span>'], { group: H, hidden: true });
+    add('whoami', () => [state.me ? esc(state.me) : 'guest. type <span class="c">login &lt;name&gt;</span>'], { group: H, hidden: true });
+
+    // ---------- session: the screen, the typed commands and the last event seen survive a reload ----------
+    const MAX_LINES = 500, MAX_HIST = 200;
+    function saveSession() {
+      if (!ready) return;  // never overwrite a session with a half-played intro
+      const html = [...out.children].slice(-MAX_LINES).map(l => l.outerHTML).join('');
+      try { localStorage.setItem('sb-session', JSON.stringify({ html, hist: hist.slice(-MAX_HIST), lastId })); } catch { }
+    }
+    // returns whether there was a screen to restore; after `clear` there is none, so the intro plays again
+    function restoreSession() {
+      try {
+        const s = JSON.parse(stored('sb-session'));
+        hist.push(...s.hist);
+        hi = hist.length;
+        if (!s.html) return false;
+        out.innerHTML = s.html;
+        lastId = s.lastId;
+        out.scrollTop = out.scrollHeight;
+        return true;
+      } catch { return false; }
+    }
+    addEventListener('pagehide', saveSession);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveSession(); });
+
+    // ---------- boot ----------
+    // loads the first snapshot and starts polling; returns what to tell the user when that fails
+    async function connect(quiet) {
+      try {
+        const s = await api('/api/state' + presenceQuery());
+        if (!s.events.some(e => e.id >= lastId)) lastId = 0;  // a new or emptied smoke.db: the restored id means nothing there
+        applyState(s, quiet);
+        state.online = true;
+        renderCrew();
+        $('net').textContent = '● live';
+        setInterval(sync, POLL_MS);
+      } catch (err) {
+        return err.message === 'bad key' ? '⚠ the link needs its #k= key · local only' : '⚠ offline · local only';
+      }
+    }
+
+    async function boot() {
+      const restored = restoreSession();
+      $('ps').innerHTML = psHtml();
+      tickClock();
+      renderCrew();
+      if (restored) {
+        if (!reduce) setInterval(drawWisps, 200);
+        const problem = await connect(false);  // not quiet: prints what happened while the page was closed
+        if (problem) print(span('y', problem));
+        register();
+        ready = true; cmd.disabled = false; cmd.focus();
+        return;
+      }
+      const first = print(promptLine());
+      await sleep(400);
+      await typeInto(first.appendChild(document.createElement('span')), `./smoke-break --at ${BREAKS.join(',')} --summon crew`);
+      await sleep(300);
+      hero();
+      await step('checking calendar ', '✓ free (probably)');
+      await step('locating lighter ', '✓ jacket, left pocket');
+      const problem = await connect(true);
+      register();
+      await step('connecting to balcony server ', problem || '✓ live · shared with everyone', state.online ? 'g' : 'y', 600);
+      for (const p of state.people) {  // ponytail: one step per crew member, like summon
+        const seen = state.online ? presenceText(p) : '';
+        const here = state.presence[p] && !seen.startsWith('seen') && seen !== 'not seen yet';
+        const result = rsvpLabel(p) || (here ? `✓ ${seen}` : seen ? `⚠ ${seen}, retrying (2/∞)` : '⚠ no reply, retrying (2/∞)');
+        await step(`pinging ${esc(p)} `, result, state.rsvp[p] === 'no' ? 'r' : state.rsvp[p] === 'yes' || here ? 'g' : 'y', 600);
+      }
+      const b = nextBreak();
+      await step('deploying to balcony ', b.now ? '▶ NOW' : `⏳ next: ${b.label}${b.tomorrow ? ' tomorrow' : ''}`, 'o', 800);
+      const said = state.events.filter(e => e.kind === 'say').slice(-3);
+      if (said.length) { print(); print('<span class="d">── recent chat ──</span>'); said.forEach(printEvent); }
+      print();
+      print('<span class="m">?</span> Will you attend? Type <span class="g">yes</span> or <span class="r">no</span>. Everything else: <span class="c">help</span>');
+      const logins = state.people.map(p => span('c', `login ${esc(p)}`)).join(span('d', ' / '));
+      if (!state.me) print(`${span('d', 'psst: ')}${logins}${span('d', ' so people know who you are.')}`);
+      ready = true; cmd.disabled = false; cmd.focus();
+    }
+
+    window.SB = {
+      add, print, esc, span, pick, sleep, step, progress, ask, shake,
+      boostSmoke: n => { boost = n; },
+      nextBreak,
+      get breaks() { return BREAKS; },
+      state, history: hist, reduce, win, cmd, boot
+    };
+  })();
+  </script>
+  <script src="cmds/games.js"></script>
+  <script src="cmds/devops.js"></script>
+  <script src="cmds/fx.js"></script>
+  <script>SB.boot();</script>
+</body>
+</html>
