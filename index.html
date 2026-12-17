@@ -322,9 +322,9 @@
       setGoing(state.rsvp[name] === 'yes');
     }
 
-    // ---------- shared server (serve.py): rsvp, chat, pokes ----------
+    // ---------- shared server (src/main.rs): rsvp, chat, pokes ----------
     let lastId = 0;
-    const API_KEY = new URLSearchParams(location.hash.slice(1)).get('k') || '';  // only checked when serve.py runs with SMOKE_KEY
+    const API_KEY = new URLSearchParams(location.hash.slice(1)).get('k') || '';  // only checked when the server runs with SMOKE_KEY
     async function api(path, body) {
       const headers = { 'X-Smoke-Key': API_KEY };
       const r = await fetch(path, body
@@ -554,7 +554,7 @@
       'Grisha needed a second pair of eyes. Outside.'
     ];
     let lastExcuse = -1, noCount = 0;
-    const offline = ['<span class="y">offline:</span> run <span class="c">python serve.py</span> so this reaches everyone'];
+    const offline = ['<span class="y">offline:</span> run <span class="c">cargo run --release</span> so this reaches everyone'];
 
     async function rsvp(answer) {
       if (state.online) applyState(await api('/api/rsvp', { who: state.me, answer }));
